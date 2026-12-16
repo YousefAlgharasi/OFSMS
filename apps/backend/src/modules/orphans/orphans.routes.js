@@ -40,6 +40,7 @@ const upload = multer({
 const uploadFields = upload.fields([
   { name: 'deathCert', maxCount: 1 },
   { name: 'birthCert', maxCount: 1 },
+  { name: 'personalPhoto', maxCount: 1 },
   { name: 'additionalDocs', maxCount: 5 },
 ]);
 
@@ -88,7 +89,7 @@ const createOrphanRules = [
 
   body('guardianRelation')
     .notEmpty().withMessage('صلة الوصي مطلوبة')
-    .isIn(['uncle', 'maternal_uncle', 'grandfather', 'sibling', 'other'])
+    .isIn(['mother', 'uncle', 'maternal_uncle', 'grandfather', 'sibling', 'other'])
     .withMessage('صلة الوصي غير صحيحة'),
 ];
 

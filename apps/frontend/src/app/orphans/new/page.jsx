@@ -38,6 +38,7 @@ const TALENT_CATEGORIES = [
 ];
 
 const GUARDIAN_RELATIONS = [
+  { value: 'mother',         label: 'أم' },
   { value: 'uncle',          label: 'عم' },
   { value: 'maternal_uncle', label: 'خال' },
   { value: 'grandfather',    label: 'جد' },
@@ -47,7 +48,6 @@ const GUARDIAN_RELATIONS = [
 
 const KINSHIP_OPTIONS = [
   { value: 'أم', label: 'أم' },
-  { value: 'أب', label: 'أب' },
   { value: 'أخ', label: 'أخ' },
   { value: 'أخت', label: 'أخت' },
   { value: 'عم', label: 'عم (أخ الأب)' },
@@ -62,7 +62,7 @@ const KINSHIP_OPTIONS = [
   { value: 'أخرى', label: 'صلة قرابة أخرى' },
 ];
 
-const VALID_RELATIONS = ['uncle', 'maternal_uncle', 'grandfather', 'sibling', 'other'];
+const VALID_RELATIONS = ['mother', 'uncle', 'maternal_uncle', 'grandfather', 'sibling', 'other'];
 const VALID_GENDERS   = ['male', 'female'];
 const ALLOWED_TYPES   = ['application/pdf', 'image/jpeg', 'image/png'];
 const MAX_FILE_BYTES  = 5 * 1024 * 1024;
@@ -77,9 +77,9 @@ const CLS_LBL   = 'text-[0.82rem] font-semibold text-[#374151]';
 const CLS_REQ   = 'text-[#dc2626] mr-0.5';
 const CLS_OPT   = 'text-[#94a3b8] font-normal text-[0.75rem]';
 const CLS_FERR  = "text-[0.77rem] text-[#dc2626] m-0 flex items-center gap-1 before:content-['•'] before:ml-1";
-const CLS_CHIP  = (sel) => `flex items-center px-4 py-2.5 border-[1.5px] rounded-[2rem] text-[0.83rem] font-semibold cursor-pointer transition-all duration-150 select-none ${sel ? 'border-[#1B5E8C] bg-[#1B5E8C] text-white' : 'border-gray-300 bg-gray-50 text-[#6b7280] hover:border-[#1B5E8C] hover:text-[#1B5E8C]'}`;
-const CLS_RADIO = (err) => `flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border-[1.5px] rounded-xl text-sm font-semibold cursor-pointer transition-all duration-150 bg-gray-50 select-none hover:border-[#1B5E8C] has-[:checked]:border-[#1B5E8C] has-[:checked]:bg-[#f0f7ff] has-[:checked]:text-[#1B5E8C] has-[:checked]:shadow-[0_0_0_2px_rgba(27,94,140,0.12)] ${err ? 'border-red-500' : 'border-gray-300 text-gray-500'}`;
-const CLS_RADIO_STATE = (sel) => `flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border-[1.5px] rounded-xl text-sm font-semibold cursor-pointer transition-all duration-150 select-none ${sel ? 'border-[#1B5E8C] bg-[#f0f7ff] text-[#1B5E8C] shadow-[0_0_0_2px_rgba(27,94,140,0.12)]' : 'border-gray-300 bg-gray-50 text-gray-500 hover:border-[#1B5E8C]'}`;
+const CLS_CHIP  = (sel) => `flex items-center px-4 py-2.5 border-[1.5px] rounded-[2rem] text-[0.83rem] font-semibold cursor-pointer transition-all duration-150 select-none focus-within:ring-2 focus-within:ring-[#1B5E8C]/40 ${sel ? 'border-[#1B5E8C] bg-[#1B5E8C] text-white' : 'border-gray-300 bg-gray-50 text-[#6b7280] hover:border-[#1B5E8C] hover:text-[#1B5E8C]'}`;
+const CLS_RADIO = (err) => `flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border-[1.5px] rounded-xl text-sm font-semibold cursor-pointer transition-all duration-150 bg-gray-50 select-none hover:border-[#1B5E8C] focus-within:ring-2 focus-within:ring-[#1B5E8C]/40 has-[:checked]:border-[#1B5E8C] has-[:checked]:bg-[#f0f7ff] has-[:checked]:text-[#1B5E8C] has-[:checked]:shadow-[0_0_0_2px_rgba(27,94,140,0.12)] ${err ? 'border-red-500' : 'border-gray-300 text-gray-500'}`;
+const CLS_RADIO_STATE = (sel) => `flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border-[1.5px] rounded-xl text-sm font-semibold cursor-pointer transition-all duration-150 select-none focus-within:ring-2 focus-within:ring-[#1B5E8C]/40 ${sel ? 'border-[#1B5E8C] bg-[#f0f7ff] text-[#1B5E8C] shadow-[0_0_0_2px_rgba(27,94,140,0.12)]' : 'border-gray-300 bg-gray-50 text-gray-500 hover:border-[#1B5E8C]'}`;
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -249,10 +249,11 @@ export default function OrphanRegistrationPage() {
 
   const [stateErrors,      setStateErrors]      = useState({});
 
-  const [deathCertFile,   setDeathCertFile]   = useState(null);
-  const [birthCertFile,   setBirthCertFile]   = useState(null);
-  const [additionalFiles, setAdditionalFiles] = useState([]);
-  const [fileErrors,      setFileErrors]      = useState({});
+  const [deathCertFile,     setDeathCertFile]     = useState(null);
+  const [birthCertFile,     setBirthCertFile]     = useState(null);
+  const [personalPhotoFile, setPersonalPhotoFile] = useState(null);
+  const [additionalFiles,   setAdditionalFiles]   = useState([]);
+  const [fileErrors,        setFileErrors]        = useState({});
 
   const {
     register,
@@ -260,6 +261,7 @@ export default function OrphanRegistrationPage() {
     formState: { errors },
     reset,
     setError,
+    setValue,
     trigger,
     watch,
   } = useForm({
@@ -309,6 +311,10 @@ export default function OrphanRegistrationPage() {
     else { const e = validateFile(deathCertFile); if (e) errs.deathCert = e; }
     if (!birthCertFile) errs.birthCert = 'شهادة الميلاد مطلوبة';
     else { const e = validateFile(birthCertFile); if (e) errs.birthCert = e; }
+    if (personalPhotoFile) {
+      const e = validateFile(personalPhotoFile);
+      if (e) errs.personalPhoto = e;
+    }
     additionalFiles.forEach((f, i) => {
       const e = validateFile(f); if (e) errs[`add_${i}`] = e;
     });
@@ -321,39 +327,22 @@ export default function OrphanRegistrationPage() {
     if (currentPage === 1) {
       isValid = await trigger(['fullName', 'dateOfBirth', 'gender', 'governorateId', 'motherGovernorate', 'birthPlace', 'residence', 'phone1', 'phone1Relation', 'phone2', 'phone2Relation', 'address']);
     } else if (currentPage === 2) {
-      isValid = await trigger(['schoolGrade', 'sectorType', 'directorate', 'schoolOrg', 'favoriteSubject', 'difficultySubject', 'generalLevel', 'repeatedYearReason', 'gradeDetail', 'generalGrade', 'lastResultAvg', 'highestGrade', 'lowestGrade', 'eduResponsible', 'eduResponsiblePhone', 'eduLevel', 'guardianName', 'guardianRelation', 'guardianAge', 'guardianEduLevel', 'guardianJob', 'guardianHealth', 'familyMaleCount', 'familyFemaleCount', 'familyProblems']);
-      const sErr = { ...stateErrors };
-      if (!repeatedYear) { sErr.repeatedYear = 'يرجى الإجابة على هذا السؤال'; isValid = false; } else delete sErr.repeatedYear;
-      setStateErrors(sErr);
+      isValid = await trigger(['schoolGrade', 'sectorType', 'directorate', 'schoolOrg', 'guardianName', 'guardianRelation']);
     } else if (currentPage === 3) {
-      isValid = await trigger(['floorsCount', 'roomsCount', 'water', 'electricity', 'rentAmount', 'housingDetails', 'chronicDiseaseDetails', 'monthlyIncome', 'charitySupportDetails']);
-      const sErr = { ...stateErrors };
-      if (!ownershipType) { sErr.ownershipType = 'نوع السكن مطلوب'; isValid = false; } else delete sErr.ownershipType;
-      if (!buildingType) { sErr.buildingType = 'نوع البناء مطلوب'; isValid = false; } else delete sErr.buildingType;
-      if (!hasChronicDisease) { sErr.hasChronicDisease = 'يرجى الإجابة'; isValid = false; } else delete sErr.hasChronicDisease;
-      if (!hasRegularTreatment) { sErr.hasRegularTreatment = 'يرجى الإجابة'; isValid = false; } else delete sErr.hasRegularTreatment;
-      if (!hasHealthInsurance) { sErr.hasHealthInsurance = 'يرجى الإجابة'; isValid = false; } else delete sErr.hasHealthInsurance;
-      if (!incomeSource) { sErr.incomeSource = 'مصدر الدخل مطلوب'; isValid = false; } else delete sErr.incomeSource;
-      if (!hasCharitySupport) { sErr.hasCharitySupport = 'يرجى الإجابة'; isValid = false; } else delete sErr.hasCharitySupport;
+      isValid = await trigger([]);
+      const sErr = {};
+      if (!ownershipType) { sErr.ownershipType = 'نوع السكن مطلوب'; isValid = false; }
+      if (!hasChronicDisease) { sErr.hasChronicDisease = 'يرجى الإجابة'; isValid = false; }
+      if (!hasRegularTreatment) { sErr.hasRegularTreatment = 'يرجى الإجابة'; isValid = false; }
+      if (!hasHealthInsurance) { sErr.hasHealthInsurance = 'يرجى الإجابة'; isValid = false; }
+      if (!incomeSource) { sErr.incomeSource = 'مصدر الدخل مطلوب'; isValid = false; }
       setStateErrors(sErr);
     } else if (currentPage === 4) {
       isValid = await trigger(['talentsOther', 'recommendations', 'notes']);
-      const sErr = { ...stateErrors };
-      if (!familyRelations) { sErr.familyRelations = 'يرجى الاختيار'; isValid = false; } else delete sErr.familyRelations;
-      if (!communityRelation) { sErr.communityRelation = 'يرجى الاختيار'; isValid = false; } else delete sErr.communityRelation;
-      if (!schoolRelation) { sErr.schoolRelation = 'يرجى الاختيار'; isValid = false; } else delete sErr.schoolRelation;
-      if (!socialBehavior) { sErr.socialBehavior = 'يرجى الاختيار'; isValid = false; } else delete sErr.socialBehavior;
-      if (!needsSocialSupport) { sErr.needsSocialSupport = 'يرجى الاختيار'; isValid = false; } else delete sErr.needsSocialSupport;
-      if (!quranLevel) { sErr.quranLevel = 'يرجى الاختيار'; isValid = false; } else delete sErr.quranLevel;
-      if (!prayerCommitment) { sErr.prayerCommitment = 'يرجى الاختيار'; isValid = false; } else delete sErr.prayerCommitment;
-      if (!moralBehavior) { sErr.moralBehavior = 'يرجى الاختيار'; isValid = false; } else delete sErr.moralBehavior;
-      if (!generalAppearance) { sErr.generalAppearance = 'يرجى الاختيار'; isValid = false; } else delete sErr.generalAppearance;
-      if (!selfExpression) { sErr.selfExpression = 'يرجى الاختيار'; isValid = false; } else delete sErr.selfExpression;
-      if (!psychFamilyRelations) { sErr.psychFamilyRelations = 'يرجى الاختيار'; isValid = false; } else delete sErr.psychFamilyRelations;
-      if (!peerRelations) { sErr.peerRelations = 'يرجى الاختيار'; isValid = false; } else delete sErr.peerRelations;
-      if (!sleepAppetite) { sErr.sleepAppetite = 'يرجى الاختيار'; isValid = false; } else delete sErr.sleepAppetite;
-      if (!psychSigns) { sErr.psychSigns = 'يرجى الاختيار'; isValid = false; } else delete sErr.psychSigns;
-      if (!needsPsychSupport) { sErr.needsPsychSupport = 'يرجى الاختيار'; isValid = false; } else delete sErr.needsPsychSupport;
+      const sErr = {};
+      if (!quranLevel) { sErr.quranLevel = 'يرجى الاختيار'; isValid = false; }
+      if (!prayerCommitment) { sErr.prayerCommitment = 'يرجى الاختيار'; isValid = false; }
+      if (!moralBehavior) { sErr.moralBehavior = 'يرجى الاختيار'; isValid = false; }
       setStateErrors(sErr);
     }
 
@@ -383,29 +372,14 @@ export default function OrphanRegistrationPage() {
 
     // Validate custom state fields
     const sErr = {};
-    if (!repeatedYear)            sErr.repeatedYear            = 'يرجى الإجابة على هذا السؤال';
-    if (!ownershipType)           sErr.ownershipType           = 'نوع السكن مطلوب';
-    if (!buildingType)            sErr.buildingType            = 'نوع البناء مطلوب';
-    if (!hasChronicDisease)       sErr.hasChronicDisease       = 'يرجى الإجابة على هذا السؤال';
-    if (!hasRegularTreatment)     sErr.hasRegularTreatment     = 'يرجى الإجابة على هذا السؤال';
-    if (!hasHealthInsurance)      sErr.hasHealthInsurance      = 'يرجى الإجابة على هذا السؤال';
-    if (!incomeSource)            sErr.incomeSource            = 'مصدر الدخل مطلوب';
-    if (!hasCharitySupport)       sErr.hasCharitySupport       = 'يرجى الإجابة على هذا السؤال';
-    if (!familyRelations)         sErr.familyRelations         = 'يرجى الاختيار';
-    if (!communityRelation)       sErr.communityRelation       = 'يرجى الاختيار';
-    if (!schoolRelation)          sErr.schoolRelation          = 'يرجى الاختيار';
-    if (!socialBehavior)          sErr.socialBehavior          = 'يرجى الاختيار';
-    if (!needsSocialSupport)      sErr.needsSocialSupport      = 'يرجى الاختيار';
-    if (!quranLevel)              sErr.quranLevel              = 'يرجى الاختيار';
-    if (!prayerCommitment)        sErr.prayerCommitment        = 'يرجى الاختيار';
-    if (!moralBehavior)           sErr.moralBehavior           = 'يرجى الاختيار';
-    if (!generalAppearance)       sErr.generalAppearance       = 'يرجى الاختيار';
-    if (!selfExpression)          sErr.selfExpression          = 'يرجى الاختيار';
-    if (!psychFamilyRelations)    sErr.psychFamilyRelations    = 'يرجى الاختيار';
-    if (!peerRelations)           sErr.peerRelations           = 'يرجى الاختيار';
-    if (!sleepAppetite)           sErr.sleepAppetite           = 'يرجى الاختيار';
-    if (!psychSigns)              sErr.psychSigns              = 'يرجى الاختيار';
-    if (!needsPsychSupport)       sErr.needsPsychSupport       = 'يرجى الاختيار';
+    if (!ownershipType)       sErr.ownershipType       = 'نوع السكن مطلوب';
+    if (!hasChronicDisease)   sErr.hasChronicDisease   = 'يرجى الإجابة على هذا السؤال';
+    if (!hasRegularTreatment) sErr.hasRegularTreatment = 'يرجى الإجابة على هذا السؤال';
+    if (!hasHealthInsurance)  sErr.hasHealthInsurance  = 'يرجى الإجابة على هذا السؤال';
+    if (!incomeSource)        sErr.incomeSource        = 'مصدر الدخل مطلوب';
+    if (!quranLevel)          sErr.quranLevel          = 'يرجى الاختيار';
+    if (!prayerCommitment)    sErr.prayerCommitment    = 'يرجى الاختيار';
+    if (!moralBehavior)       sErr.moralBehavior       = 'يرجى الاختيار';
     setStateErrors(sErr);
     if (Object.keys(sErr).length > 0) return;
 
@@ -417,85 +391,91 @@ export default function OrphanRegistrationPage() {
 
     // ── [Fix 3c] Build FormData — always send strings, never undefined ────────
     const fd = new FormData();
+    const appendIf = (k, v) => {
+      const s = v == null ? '' : String(v).trim();
+      if (s) fd.append(k, s);
+    };
+
     fd.append('fullName',          (data.fullName         || '').trim());
     fd.append('dateOfBirth',       data.dateOfBirth       || '');
     fd.append('gender',            data.gender            || '');
     fd.append('governorateId',     data.governorateId     || '');
     fd.append('guardianName',      (data.guardianName     || '').trim());
     fd.append('guardianRelation',  data.guardianRelation  || '');
-    fd.append('birthPlace',        data.birthPlace.trim());
-    fd.append('residence',         data.residence.trim());
-    fd.append('motherGovernorate', data.motherGovernorate);
-    fd.append('phone1',            data.phone1.trim());
-    fd.append('phone1Relation',    data.phone1Relation.trim());
-    fd.append('phone2',            data.phone2.trim());
-    fd.append('phone2Relation',    data.phone2Relation.trim());
-    fd.append('address',           data.address.trim());
-    fd.append('schoolGrade',          data.schoolGrade.trim());
-    fd.append('sectorType',           data.sectorType);
-    fd.append('directorate',          data.directorate.trim());
-    fd.append('schoolOrg',            data.schoolOrg.trim());
-    fd.append('favoriteSubject',      data.favoriteSubject.trim());
-    fd.append('difficultySubject',    data.difficultySubject.trim());
-    fd.append('generalLevel',         data.generalLevel.trim());
-    fd.append('repeatedYear',         repeatedYear);
-    if (data.repeatedYearReason?.trim()) fd.append('repeatedYearReason', data.repeatedYearReason.trim());
-    fd.append('gradeDetail',          data.gradeDetail.trim());
-    fd.append('generalGrade',         data.generalGrade.trim());
-    fd.append('lastResultAvg',        data.lastResultAvg.trim());
-    fd.append('highestGrade',         data.highestGrade.trim());
-    fd.append('lowestGrade',          data.lowestGrade.trim());
-    fd.append('eduResponsible',       data.eduResponsible.trim());
-    fd.append('eduResponsiblePhone',  data.eduResponsiblePhone.trim());
-    fd.append('eduLevel',             data.eduLevel.trim());
-    fd.append('guardianAge',          data.guardianAge.trim());
-    fd.append('guardianEduLevel',     data.guardianEduLevel.trim());
-    fd.append('guardianJob',          data.guardianJob.trim());
-    fd.append('guardianHealth',       data.guardianHealth.trim());
-    fd.append('familyMaleCount',      String(data.familyMaleCount));
-    fd.append('familyFemaleCount',    String(data.familyFemaleCount));
-    fd.append('familyProblems',       data.familyProblems.trim());
-    fd.append('ownershipType',     ownershipType);
-    fd.append('buildingType',      buildingType);
-    fd.append('floorsCount',       String(data.floorsCount));
-    fd.append('roomsCount',        String(data.roomsCount));
-    fd.append('water',             data.water.trim());
-    fd.append('electricity',       data.electricity.trim());
-    if (data.rentAmount?.trim())          fd.append('rentAmount',           data.rentAmount.trim());
-    if (data.housingDetails?.trim())      fd.append('housingDetails',       data.housingDetails.trim());
-    fd.append('hasChronicDisease',     hasChronicDisease);
-    if (data.chronicDiseaseDetails?.trim()) fd.append('chronicDiseaseDetails', data.chronicDiseaseDetails.trim());
-    fd.append('hasRegularTreatment',   hasRegularTreatment);
-    fd.append('hasHealthInsurance',    hasHealthInsurance);
-    fd.append('incomeSource',          incomeSource);
-    fd.append('monthlyIncome',         data.monthlyIncome.trim());
-    fd.append('hasCharitySupport',     hasCharitySupport);
-    if (data.charitySupportDetails?.trim()) fd.append('charitySupportDetails', data.charitySupportDetails.trim());
+    appendIf('birthPlace',        data.birthPlace);
+    appendIf('residence',         data.residence);
+    appendIf('motherGovernorate', data.motherGovernorate);
+    appendIf('phone1',            data.phone1);
+    appendIf('phone1Relation',    data.phone1Relation);
+    appendIf('phone2',            data.phone2);
+    appendIf('phone2Relation',    data.phone2Relation);
+    appendIf('address',           data.address);
+    appendIf('schoolGrade',       data.schoolGrade);
+    appendIf('sectorType',        data.sectorType);
+    appendIf('directorate',       data.directorate);
+    appendIf('schoolOrg',         data.schoolOrg);
+    appendIf('favoriteSubject',   data.favoriteSubject);
+    appendIf('difficultySubject', data.difficultySubject);
+    appendIf('generalLevel',      data.generalLevel);
+    appendIf('repeatedYear',      repeatedYear);
+    appendIf('repeatedYearReason', data.repeatedYearReason);
+    appendIf('gradeDetail',       data.gradeDetail);
+    appendIf('generalGrade',      data.generalGrade);
+    appendIf('lastResultAvg',     data.lastResultAvg);
+    appendIf('highestGrade',      data.highestGrade);
+    appendIf('lowestGrade',       data.lowestGrade);
+    appendIf('eduResponsible',    data.eduResponsible);
+    appendIf('eduResponsiblePhone', data.eduResponsiblePhone);
+    appendIf('eduLevel',          data.eduLevel);
+    appendIf('guardianAge',       data.guardianAge);
+    appendIf('guardianEduLevel',  data.guardianEduLevel);
+    appendIf('guardianJob',       data.guardianJob);
+    appendIf('guardianHealth',    data.guardianHealth);
+    appendIf('familyMaleCount',   data.familyMaleCount);
+    appendIf('familyFemaleCount', data.familyFemaleCount);
+    appendIf('familyProblems',    data.familyProblems);
+    fd.append('ownershipType',    ownershipType);
+    appendIf('buildingType',      buildingType);
+    appendIf('floorsCount',       data.floorsCount);
+    appendIf('roomsCount',        data.roomsCount);
+    appendIf('water',             data.water);
+    appendIf('electricity',       data.electricity);
+    appendIf('rentAmount',        data.rentAmount);
+    appendIf('housingDetails',    data.housingDetails);
+    fd.append('hasChronicDisease',   hasChronicDisease);
+    appendIf('chronicDiseaseDetails', data.chronicDiseaseDetails);
+    fd.append('hasRegularTreatment', hasRegularTreatment);
+    fd.append('hasHealthInsurance',  hasHealthInsurance);
+    fd.append('incomeSource',        incomeSource);
+    appendIf('monthlyIncome',        data.monthlyIncome);
+    appendIf('hasCharitySupport',    hasCharitySupport);
+    appendIf('charitySupportDetails', data.charitySupportDetails);
     if (selectedTalents.size > 0) {
       fd.append('isGifted', 'true');
       fd.append('talents', JSON.stringify([...selectedTalents]));
     }
-    if (data.talentsOther?.trim())    fd.append('talentsOther',        data.talentsOther.trim());
-    fd.append('familyRelations',     familyRelations);
-    fd.append('communityRelation',   communityRelation);
-    fd.append('schoolRelation',      schoolRelation);
-    fd.append('socialBehavior',      socialBehavior);
-    fd.append('needsSocialSupport',  needsSocialSupport);
+    appendIf('talentsOther',         data.talentsOther);
+    appendIf('familyRelations',      familyRelations);
+    appendIf('communityRelation',    communityRelation);
+    appendIf('schoolRelation',       schoolRelation);
+    appendIf('socialBehavior',       socialBehavior);
+    appendIf('needsSocialSupport',   needsSocialSupport);
     fd.append('quranLevel',          quranLevel);
     fd.append('prayerCommitment',    prayerCommitment);
     fd.append('moralBehavior',       moralBehavior);
-    fd.append('generalAppearance',   generalAppearance);
-    fd.append('selfExpression',      selfExpression);
-    fd.append('psychFamilyRelations',psychFamilyRelations);
-    fd.append('peerRelations',       peerRelations);
-    fd.append('sleepAppetite',       sleepAppetite);
-    fd.append('psychSigns',          psychSigns);
-    fd.append('needsPsychSupport',   needsPsychSupport);
-    fd.append('recommendations',     data.recommendations.trim());
-    if (data.notes?.trim())          fd.append('notes', data.notes.trim());
+    appendIf('generalAppearance',    generalAppearance);
+    appendIf('selfExpression',       selfExpression);
+    appendIf('psychFamilyRelations', psychFamilyRelations);
+    appendIf('peerRelations',        peerRelations);
+    appendIf('sleepAppetite',        sleepAppetite);
+    appendIf('psychSigns',           psychSigns);
+    appendIf('needsPsychSupport',    needsPsychSupport);
+    appendIf('recommendations',      data.recommendations);
+    appendIf('notes',                data.notes);
 
     fd.append('deathCert', deathCertFile);
     fd.append('birthCert', birthCertFile);
+    if (personalPhotoFile) fd.append('personalPhoto', personalPhotoFile);
     additionalFiles.forEach((f) => fd.append('additionalDocs', f));
 
     try {
@@ -506,6 +486,7 @@ export default function OrphanRegistrationPage() {
       reset();
       setDeathCertFile(null);
       setBirthCertFile(null);
+      setPersonalPhotoFile(null);
       setAdditionalFiles([]);
       setFileErrors({});
     } catch (err) {
@@ -631,18 +612,27 @@ export default function OrphanRegistrationPage() {
               {/* Gender */}
               <div className={CLS_FG}>
                 <label className={CLS_LBL}>الجنس <span className={CLS_REQ}>*</span></label>
+                <input type="hidden" {...register('gender', { required: 'يرجى اختيار الجنس' })} />
                 <div className="flex gap-3">
-                  {[['male', 'ذكر'], ['female', 'أنثى']].map(([val, lbl]) => (
-                    <label key={val} className={CLS_RADIO(errors.gender)}>
-                      <Input
-                        type="radio"
-                        value={val}
-                        className="hidden"
-                        {...register('gender', { required: 'يرجى اختيار الجنس' })}
-                      />
-                      <span>{lbl}</span>
-                    </label>
-                  ))}
+                  {[['male', 'ذكر'], ['female', 'أنثى']].map(([val, lbl]) => {
+                    const active = watch('gender') === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setValue('gender', val, { shouldValidate: true })}
+                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border-[1.5px] rounded-xl text-sm font-semibold cursor-pointer transition-all duration-150 select-none focus:outline-none focus:ring-2 focus:ring-[#1B5E8C]/50 ${
+                          active
+                            ? 'border-[#1B5E8C] bg-[#f0f7ff] text-[#1B5E8C] shadow-[0_0_0_2px_rgba(27,94,140,0.12)]'
+                            : errors.gender
+                              ? 'border-red-500 bg-gray-50 text-gray-500 hover:border-[#1B5E8C]'
+                              : 'border-gray-300 bg-gray-50 text-gray-500 hover:border-[#1B5E8C]'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
                 </div>
                 {errors.gender && <p className={CLS_FERR}>{errors.gender.message}</p>}
               </div>
@@ -835,13 +825,13 @@ export default function OrphanRegistrationPage() {
               {/* Guardian name */}
               <div className={CLS_FG2}>
                 <label className={CLS_LBL} htmlFor="guardianName">
-                  اسم ولي الأمر <span className={CLS_REQ}>*</span>
+                  اسم ولي الأمر (الوصي / المسؤول عن اليتيم) <span className={CLS_REQ}>*</span>
                 </label>
                 <Input
                   id="guardianName"
                   className="rounded-xl" error={errors.guardianName?.message}
-                  placeholder="الأم / الجد / العم / غيره"
-                  {...register('guardianName', { required: 'اسم الوصي مطلوب' })}
+                  placeholder="اسم المسؤول الحالي عن رعاية اليتيم (الأم / الجد / العم / الوصي...)"
+                  {...register('guardianName', { required: 'اسم ولي الأمر (الوصي) مطلوب' })}
                 />
                 {errors.guardianName && <p className={CLS_FERR}>{errors.guardianName.message}</p>}
               </div>
@@ -851,8 +841,8 @@ export default function OrphanRegistrationPage() {
                 <label className={CLS_LBL}>صلة القرابة باليتيم <span className={CLS_REQ}>*</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {GUARDIAN_RELATIONS.map(({ value, label }) => (
-                    <label key={value} className={`flex items-center px-4 py-2.5 border-[1.5px] rounded-[2rem] text-[0.83rem] font-semibold cursor-pointer transition-all duration-150 select-none ${errors.guardianRelation ? 'border-red-400' : ''} has-[:checked]:border-[#1B5E8C] has-[:checked]:bg-[#1B5E8C] has-[:checked]:text-white border-gray-300 bg-gray-50 text-[#6b7280] hover:border-[#1B5E8C] hover:text-[#1B5E8C]`}>
-                      <input type="radio" value={value} className="hidden"
+                    <label key={value} className={`flex items-center px-4 py-2.5 border-[1.5px] rounded-[2rem] text-[0.83rem] font-semibold cursor-pointer transition-all duration-150 select-none focus-within:ring-2 focus-within:ring-[#1B5E8C]/40 ${errors.guardianRelation ? 'border-red-400' : ''} has-[:checked]:border-[#1B5E8C] has-[:checked]:bg-[#1B5E8C] has-[:checked]:text-white border-gray-300 bg-gray-50 text-[#6b7280] hover:border-[#1B5E8C] hover:text-[#1B5E8C]`}>
+                      <input type="radio" value={value} className="sr-only"
                         {...register('guardianRelation', { required: 'يرجى اختيار صلة الوصي' })} />
                       <span>{label}</span>
                     </label>
@@ -863,51 +853,44 @@ export default function OrphanRegistrationPage() {
 
               {/* Guardian age */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="guardianAge">عمر ولي الأمر <span className={CLS_REQ}>*</span></label>
-                <Input id="guardianAge" className="rounded-xl direction-ltr text-left" error={errors.guardianAge?.message} placeholder="مثال: 45" {...register('guardianAge', { required: 'عمر ولي الأمر مطلوب' })} />
-                {errors.guardianAge && <p className={CLS_FERR}>{errors.guardianAge.message}</p>}
+                <label className={CLS_LBL} htmlFor="guardianAge">عمر ولي الأمر <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="guardianAge" className="rounded-xl direction-ltr text-left" error={errors.guardianAge?.message} placeholder="مثال: 45" {...register('guardianAge')} />
               </div>
 
               {/* Guardian education level */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="guardianEduLevel">المستوى التعليمي <span className={CLS_REQ}>*</span></label>
-                <Input id="guardianEduLevel" className="rounded-xl" error={errors.guardianEduLevel?.message} placeholder="مثال: ثانوية، جامعي" {...register('guardianEduLevel', { required: 'المستوى التعليمي مطلوب' })} />
-                {errors.guardianEduLevel && <p className={CLS_FERR}>{errors.guardianEduLevel.message}</p>}
+                <label className={CLS_LBL} htmlFor="guardianEduLevel">المستوى التعليمي <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="guardianEduLevel" className="rounded-xl" error={errors.guardianEduLevel?.message} placeholder="مثال: ثانوية، جامعي" {...register('guardianEduLevel')} />
               </div>
 
               {/* Guardian job */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="guardianJob">المهنة <span className={CLS_REQ}>*</span></label>
-                <Input id="guardianJob" className="rounded-xl" error={errors.guardianJob?.message} placeholder="مثال: موظف، تاجر" {...register('guardianJob', { required: 'المهنة مطلوبة' })} />
-                {errors.guardianJob && <p className={CLS_FERR}>{errors.guardianJob.message}</p>}
+                <label className={CLS_LBL} htmlFor="guardianJob">المهنة <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="guardianJob" className="rounded-xl" error={errors.guardianJob?.message} placeholder="مثال: موظف، تاجر" {...register('guardianJob')} />
               </div>
 
               {/* Guardian health */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="guardianHealth">الحالة الصحية <span className={CLS_REQ}>*</span></label>
-                <Input id="guardianHealth" className="rounded-xl" error={errors.guardianHealth?.message} placeholder="مثال: جيدة، مريض" {...register('guardianHealth', { required: 'الحالة الصحية مطلوبة' })} />
-                {errors.guardianHealth && <p className={CLS_FERR}>{errors.guardianHealth.message}</p>}
+                <label className={CLS_LBL} htmlFor="guardianHealth">الحالة الصحية <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="guardianHealth" className="rounded-xl" error={errors.guardianHealth?.message} placeholder="مثال: جيدة، مريض" {...register('guardianHealth')} />
               </div>
 
               {/* Family members count */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="familyMaleCount">عدد الذكور في الأسرة <span className={CLS_REQ}>*</span></label>
-                <Input id="familyMaleCount" className="rounded-xl direction-ltr text-left" error={errors.familyMaleCount?.message} type="number" min="0" placeholder="0" {...register('familyMaleCount', { required: 'عدد الذكور مطلوب' })} />
-                {errors.familyMaleCount && <p className={CLS_FERR}>{errors.familyMaleCount.message}</p>}
+                <label className={CLS_LBL} htmlFor="familyMaleCount">عدد الذكور في الأسرة <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="familyMaleCount" className="rounded-xl direction-ltr text-left" error={errors.familyMaleCount?.message} type="number" min="0" placeholder="0" {...register('familyMaleCount')} />
               </div>
 
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="familyFemaleCount">عدد الإناث في الأسرة <span className={CLS_REQ}>*</span></label>
-                <Input id="familyFemaleCount" className="rounded-xl direction-ltr text-left" error={errors.familyFemaleCount?.message} type="number" min="0" placeholder="0" {...register('familyFemaleCount', { required: 'عدد الإناث مطلوب' })} />
-                {errors.familyFemaleCount && <p className={CLS_FERR}>{errors.familyFemaleCount.message}</p>}
+                <label className={CLS_LBL} htmlFor="familyFemaleCount">عدد الإناث في الأسرة <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="familyFemaleCount" className="rounded-xl direction-ltr text-left" error={errors.familyFemaleCount?.message} type="number" min="0" placeholder="0" {...register('familyFemaleCount')} />
               </div>
 
               {/* Family problems */}
               <div className={CLS_FG2}>
-                <label className={CLS_LBL} htmlFor="familyProblems">أهم المشاكل التي تواجهها الأسرة <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL} htmlFor="familyProblems">أهم المشاكل التي تواجهها الأسرة <span className={CLS_OPT}>(اختياري)</span></label>
                 <Textarea id="familyProblems" className="rounded-xl resize-y min-h-[80px]" error={errors.familyProblems?.message} rows={3}
-                  placeholder="اذكر أبرز المشاكل والتحديات…" {...register('familyProblems', { required: 'هذا الحقل مطلوب' })} />
-                {errors.familyProblems && <p className={CLS_FERR}>{errors.familyProblems.message}</p>}
+                  placeholder="اذكر أبرز المشاكل والتحديات…" {...register('familyProblems')} />
               </div>
 
             </div>
@@ -928,13 +911,27 @@ export default function OrphanRegistrationPage() {
               {/* Sector type */}
               <div className={CLS_FG}>
                 <label className={CLS_LBL}>نوع القطاع <span className={CLS_REQ}>*</span></label>
+                <input type="hidden" {...register('sectorType', { required: 'نوع القطاع مطلوب' })} />
                 <div className="flex gap-3">
-                  {[['government', 'حكومي'], ['private', 'خاص']].map(([val, lbl]) => (
-                    <label key={val} className={CLS_RADIO(errors.sectorType)}>
-                      <input type="radio" value={val} className="hidden" {...register('sectorType', { required: 'نوع القطاع مطلوب' })} />
-                      <span>{lbl}</span>
-                    </label>
-                  ))}
+                  {[['government', 'حكومي'], ['private', 'خاص']].map(([val, lbl]) => {
+                    const active = watch('sectorType') === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setValue('sectorType', val, { shouldValidate: true })}
+                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border-[1.5px] rounded-xl text-sm font-semibold cursor-pointer transition-all duration-150 select-none focus:outline-none focus:ring-2 focus:ring-[#1B5E8C]/50 ${
+                          active
+                            ? 'border-[#1B5E8C] bg-[#f0f7ff] text-[#1B5E8C] shadow-[0_0_0_2px_rgba(27,94,140,0.12)]'
+                            : errors.sectorType
+                              ? 'border-red-500 bg-gray-50 text-gray-500 hover:border-[#1B5E8C]'
+                              : 'border-gray-300 bg-gray-50 text-gray-500 hover:border-[#1B5E8C]'
+                        }`}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
                 </div>
                 {errors.sectorType && <p className={CLS_FERR}>{errors.sectorType.message}</p>}
               </div>
@@ -953,47 +950,42 @@ export default function OrphanRegistrationPage() {
                 {errors.schoolOrg && <p className={CLS_FERR}>{errors.schoolOrg.message}</p>}
               </div>
 
-              {/* Favorite subject */}
+              {/* Hobby (formerly favoriteSubject) */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="favoriteSubject">المادة المفضلة <span className={CLS_REQ}>*</span></label>
-                <Input id="favoriteSubject" className="rounded-xl" error={errors.favoriteSubject?.message} placeholder="مثال: الرياضيات" {...register('favoriteSubject', { required: 'المادة المفضلة مطلوبة' })} />
-                {errors.favoriteSubject && <p className={CLS_FERR}>{errors.favoriteSubject.message}</p>}
+                <label className={CLS_LBL} htmlFor="favoriteSubject">هواية <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="favoriteSubject" className="rounded-xl" placeholder="مثال: الرسم، القراءة" {...register('favoriteSubject')} />
               </div>
 
               {/* Difficulty subject */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="difficultySubject">يواجه صعوبة في <span className={CLS_REQ}>*</span></label>
-                <Input id="difficultySubject" className="rounded-xl" error={errors.difficultySubject?.message} placeholder="مثال: اللغة الإنجليزية" {...register('difficultySubject', { required: 'هذا الحقل مطلوب' })} />
-                {errors.difficultySubject && <p className={CLS_FERR}>{errors.difficultySubject.message}</p>}
+                <label className={CLS_LBL} htmlFor="difficultySubject">يواجه صعوبة في <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="difficultySubject" className="rounded-xl" placeholder="مثال: اللغة الإنجليزية" {...register('difficultySubject')} />
               </div>
 
               {/* General level */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="generalLevel">المستوى العام <span className={CLS_REQ}>*</span></label>
-                <Input id="generalLevel" className="rounded-xl" error={errors.generalLevel?.message} placeholder="مثال: جيد، متوسط، ضعيف" {...register('generalLevel', { required: 'المستوى العام مطلوب' })} />
-                {errors.generalLevel && <p className={CLS_FERR}>{errors.generalLevel.message}</p>}
+                <label className={CLS_LBL} htmlFor="generalLevel">المستوى العام <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="generalLevel" className="rounded-xl" placeholder="مثال: جيد، متوسط، ضعيف" {...register('generalLevel')} />
               </div>
 
               {/* General grade */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="generalGrade">التقدير العام <span className={CLS_REQ}>*</span></label>
-                <Input id="generalGrade" className="rounded-xl" error={errors.generalGrade?.message} placeholder="مثال: جيد جداً" {...register('generalGrade', { required: 'التقدير العام مطلوب' })} />
-                {errors.generalGrade && <p className={CLS_FERR}>{errors.generalGrade.message}</p>}
+                <label className={CLS_LBL} htmlFor="generalGrade">التقدير العام <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="generalGrade" className="rounded-xl" placeholder="مثال: جيد جداً" {...register('generalGrade')} />
               </div>
 
               {/* Repeated year */}
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>هل أعاد سنة مسبقة؟ <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>هل أعاد سنة مسبقة؟ <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-3 max-w-[200px]">
                   {[['yes', 'نعم'], ['no', 'لا']].map(([val, lbl]) => (
                     <label key={val} className={CLS_RADIO_STATE(repeatedYear === val)}>
-                      <input type="radio" value={val} checked={repeatedYear === val} className="hidden"
+                      <input type="radio" value={val} checked={repeatedYear === val} className="sr-only"
                         onChange={() => setRepeatedYear(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.repeatedYear && <p className={CLS_FERR}>{stateErrors.repeatedYear}</p>}
               </div>
 
               {/* Reason — only if repeated */}
@@ -1006,51 +998,44 @@ export default function OrphanRegistrationPage() {
 
               {/* Last result average */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="lastResultAvg">معدل آخر نتيجة <span className={CLS_REQ}>*</span></label>
-                <Input id="lastResultAvg" className="rounded-xl direction-ltr text-left" error={errors.lastResultAvg?.message} placeholder="مثال: 85%" {...register('lastResultAvg', { required: 'معدل آخر نتيجة مطلوب' })} />
-                {errors.lastResultAvg && <p className={CLS_FERR}>{errors.lastResultAvg.message}</p>}
+                <label className={CLS_LBL} htmlFor="lastResultAvg">معدل آخر نتيجة <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="lastResultAvg" className="rounded-xl direction-ltr text-left" placeholder="مثال: 85%" {...register('lastResultAvg')} />
               </div>
 
               {/* Grade detail */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="gradeDetail">التفصيل <span className={CLS_REQ}>*</span></label>
-                <Input id="gradeDetail" className="rounded-xl" error={errors.gradeDetail?.message} placeholder="تفاصيل النتيجة" {...register('gradeDetail', { required: 'التفصيل مطلوب' })} />
-                {errors.gradeDetail && <p className={CLS_FERR}>{errors.gradeDetail.message}</p>}
+                <label className={CLS_LBL} htmlFor="gradeDetail">التفصيل <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="gradeDetail" className="rounded-xl" placeholder="تفاصيل النتيجة" {...register('gradeDetail')} />
               </div>
 
               {/* Highest grade */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="highestGrade">أعلى درجة في مادة <span className={CLS_REQ}>*</span></label>
-                <Input id="highestGrade" className="rounded-xl" error={errors.highestGrade?.message} placeholder="المادة والدرجة" {...register('highestGrade', { required: 'هذا الحقل مطلوب' })} />
-                {errors.highestGrade && <p className={CLS_FERR}>{errors.highestGrade.message}</p>}
+                <label className={CLS_LBL} htmlFor="highestGrade">أعلى درجة في مادة <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="highestGrade" className="rounded-xl" placeholder="المادة والدرجة" {...register('highestGrade')} />
               </div>
 
               {/* Lowest grade */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="lowestGrade">أدنى درجة في مادة <span className={CLS_REQ}>*</span></label>
-                <Input id="lowestGrade" className="rounded-xl" error={errors.lowestGrade?.message} placeholder="المادة والدرجة" {...register('lowestGrade', { required: 'هذا الحقل مطلوب' })} />
-                {errors.lowestGrade && <p className={CLS_FERR}>{errors.lowestGrade.message}</p>}
+                <label className={CLS_LBL} htmlFor="lowestGrade">أدنى درجة في مادة <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="lowestGrade" className="rounded-xl" placeholder="المادة والدرجة" {...register('lowestGrade')} />
               </div>
 
               {/* Edu responsible */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="eduResponsible">المسؤول تعليمياً <span className={CLS_REQ}>*</span></label>
-                <Input id="eduResponsible" className="rounded-xl" error={errors.eduResponsible?.message} placeholder="الاسم" {...register('eduResponsible', { required: 'المسؤول التعليمي مطلوب' })} />
-                {errors.eduResponsible && <p className={CLS_FERR}>{errors.eduResponsible.message}</p>}
+                <label className={CLS_LBL} htmlFor="eduResponsible">المسؤول تعليمياً <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="eduResponsible" className="rounded-xl" placeholder="الاسم" {...register('eduResponsible')} />
               </div>
 
               {/* Edu responsible phone */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="eduResponsiblePhone">رقم هاتفه <span className={CLS_REQ}>*</span></label>
-                <Input id="eduResponsiblePhone" className="rounded-xl direction-ltr text-left" error={errors.eduResponsiblePhone?.message} placeholder="07XXXXXXXX" {...register('eduResponsiblePhone', { required: 'رقم الهاتف مطلوب' })} />
-                {errors.eduResponsiblePhone && <p className={CLS_FERR}>{errors.eduResponsiblePhone.message}</p>}
+                <label className={CLS_LBL} htmlFor="eduResponsiblePhone">رقم هاتفه <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="eduResponsiblePhone" className="rounded-xl direction-ltr text-left" placeholder="07XXXXXXXX" {...register('eduResponsiblePhone')} />
               </div>
 
               {/* Edu level */}
               <div className={CLS_FG2}>
-                <label className={CLS_LBL} htmlFor="eduLevel">المستوى التعليمي للمسؤول <span className={CLS_REQ}>*</span></label>
-                <Input id="eduLevel" className="rounded-xl" error={errors.eduLevel?.message} placeholder="مثال: ثانوية، جامعي" {...register('eduLevel', { required: 'المستوى التعليمي مطلوب' })} />
-                {errors.eduLevel && <p className={CLS_FERR}>{errors.eduLevel.message}</p>}
+                <label className={CLS_LBL} htmlFor="eduLevel">المستوى التعليمي للمسؤول <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="eduLevel" className="rounded-xl" placeholder="مثال: ثانوية، جامعي" {...register('eduLevel')} />
               </div>
 
             </div>
@@ -1070,7 +1055,7 @@ export default function OrphanRegistrationPage() {
                 <div className="flex gap-2.5 flex-wrap">
                   {[['owned', 'ملك'], ['rented', 'إيجار'], ['free', 'سكن مجاني']].map(([val, lbl]) => (
                     <label key={val} className={CLS_CHIP(ownershipType === val)}>
-                      <input type="radio" value={val} checked={ownershipType === val} className="hidden"
+                      <input type="radio" value={val} checked={ownershipType === val} className="sr-only"
                         onChange={() => setOwnershipType(val)} />
                       <span>{lbl}</span>
                     </label>
@@ -1081,45 +1066,40 @@ export default function OrphanRegistrationPage() {
 
               {/* Building type */}
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>نوع البناء <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>نوع البناء <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['popular', 'شعبي'], ['reinforced', 'مسلح'], ['other', 'آخر']].map(([val, lbl]) => (
                     <label key={val} className={CLS_CHIP(buildingType === val)}>
-                      <input type="radio" value={val} checked={buildingType === val} className="hidden"
+                      <input type="radio" value={val} checked={buildingType === val} className="sr-only"
                         onChange={() => setBuildingType(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.buildingType && <p className={CLS_FERR}>{stateErrors.buildingType}</p>}
               </div>
 
               {/* Floors */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="floorsCount">عدد الطوابق <span className={CLS_REQ}>*</span></label>
-                <Input id="floorsCount" className="rounded-xl direction-ltr text-left" error={errors.floorsCount?.message} type="number" min="1" placeholder="1" {...register('floorsCount', { required: 'عدد الطوابق مطلوب' })} />
-                {errors.floorsCount && <p className={CLS_FERR}>{errors.floorsCount.message}</p>}
+                <label className={CLS_LBL} htmlFor="floorsCount">عدد الطوابق <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="floorsCount" className="rounded-xl direction-ltr text-left" type="number" min="1" placeholder="1" {...register('floorsCount')} />
               </div>
 
               {/* Rooms */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="roomsCount">عدد الغرف <span className={CLS_REQ}>*</span></label>
-                <Input id="roomsCount" className="rounded-xl direction-ltr text-left" error={errors.roomsCount?.message} type="number" min="1" placeholder="1" {...register('roomsCount', { required: 'عدد الغرف مطلوب' })} />
-                {errors.roomsCount && <p className={CLS_FERR}>{errors.roomsCount.message}</p>}
+                <label className={CLS_LBL} htmlFor="roomsCount">عدد الغرف <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="roomsCount" className="rounded-xl direction-ltr text-left" type="number" min="1" placeholder="1" {...register('roomsCount')} />
               </div>
 
               {/* Water */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="water">الماء <span className={CLS_REQ}>*</span></label>
-                <Input id="water" className="rounded-xl" error={errors.water?.message} placeholder="مثال: شبكة عامة، خزان" {...register('water', { required: 'مصدر الماء مطلوب' })} />
-                {errors.water && <p className={CLS_FERR}>{errors.water.message}</p>}
+                <label className={CLS_LBL} htmlFor="water">الماء <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="water" className="rounded-xl" placeholder="مثال: شبكة عامة، خزان" {...register('water')} />
               </div>
 
               {/* Electricity */}
               <div className={CLS_FG}>
-                <label className={CLS_LBL} htmlFor="electricity">الكهرباء <span className={CLS_REQ}>*</span></label>
-                <Input id="electricity" className="rounded-xl" error={errors.electricity?.message} placeholder="مثال: متصل، مولد" {...register('electricity', { required: 'مصدر الكهرباء مطلوب' })} />
-                {errors.electricity && <p className={CLS_FERR}>{errors.electricity.message}</p>}
+                <label className={CLS_LBL} htmlFor="electricity">الكهرباء <span className={CLS_OPT}>(اختياري)</span></label>
+                <Input id="electricity" className="rounded-xl" placeholder="مثال: متصل، مولد" {...register('electricity')} />
               </div>
 
               {/* Rent amount — only if rented */}
@@ -1150,7 +1130,7 @@ export default function OrphanRegistrationPage() {
                 <div className="flex gap-3 max-w-[200px]">
                   {[['yes', 'نعم'], ['no', 'لا']].map(([val, lbl]) => (
                     <label key={val} className={CLS_RADIO_STATE(hasChronicDisease === val)}>
-                      <input type="radio" value={val} checked={hasChronicDisease === val} className="hidden"
+                      <input type="radio" value={val} checked={hasChronicDisease === val} className="sr-only"
                         onChange={() => setHasChronicDisease(val)} />
                       <span>{lbl}</span>
                     </label>
@@ -1174,7 +1154,7 @@ export default function OrphanRegistrationPage() {
                 <div className="flex gap-3">
                   {[['yes', 'نعم'], ['no', 'لا']].map(([val, lbl]) => (
                     <label key={val} className={CLS_RADIO_STATE(hasRegularTreatment === val)}>
-                      <input type="radio" value={val} checked={hasRegularTreatment === val} className="hidden"
+                      <input type="radio" value={val} checked={hasRegularTreatment === val} className="sr-only"
                         onChange={() => setHasRegularTreatment(val)} />
                       <span>{lbl}</span>
                     </label>
@@ -1189,7 +1169,7 @@ export default function OrphanRegistrationPage() {
                 <div className="flex gap-3">
                   {[['yes', 'نعم'], ['no', 'لا']].map(([val, lbl]) => (
                     <label key={val} className={CLS_RADIO_STATE(hasHealthInsurance === val)}>
-                      <input type="radio" value={val} checked={hasHealthInsurance === val} className="hidden"
+                      <input type="radio" value={val} checked={hasHealthInsurance === val} className="sr-only"
                         onChange={() => setHasHealthInsurance(val)} />
                       <span>{lbl}</span>
                     </label>
@@ -1217,7 +1197,7 @@ export default function OrphanRegistrationPage() {
                     ['none',      'لا يوجد'],
                   ].map(([val, lbl]) => (
                     <label key={val} className={CLS_CHIP(incomeSource === val)}>
-                      <input type="radio" value={val} checked={incomeSource === val} className="hidden"
+                      <input type="radio" value={val} checked={incomeSource === val} className="sr-only"
                         onChange={() => setIncomeSource(val)} />
                       <span>{lbl}</span>
                     </label>
@@ -1229,31 +1209,29 @@ export default function OrphanRegistrationPage() {
               {/* Monthly income */}
               <div className={CLS_FG}>
                 <label className={CLS_LBL} htmlFor="monthlyIncome">
-                  متوسط الدخل الشهري <span className={CLS_REQ}>*</span>
+                  متوسط الدخل الشهري <span className={CLS_OPT}>(اختياري)</span>
                 </label>
                 <div className="relative">
-                  <Input id="monthlyIncome" className="rounded-xl direction-ltr text-left pl-12" error={errors.monthlyIncome?.message}
-                    placeholder="0" {...register('monthlyIncome', { required: 'متوسط الدخل الشهري مطلوب' })} />
+                  <Input id="monthlyIncome" className="rounded-xl direction-ltr text-left pl-12"
+                    placeholder="0" {...register('monthlyIncome')} />
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[0.8rem] text-gray-400 pointer-events-none">ريال</span>
                 </div>
-                {errors.monthlyIncome && <p className={CLS_FERR}>{errors.monthlyIncome.message}</p>}
               </div>
 
               {/* Charity support */}
               <div className={CLS_FG}>
                 <label className={CLS_LBL}>
-                  هل تتلقى الأسرة دعماً من جهة خيرية؟ <span className={CLS_REQ}>*</span>
+                  هل تتلقى الأسرة دعماً من جهة خيرية؟ <span className={CLS_OPT}>(اختياري)</span>
                 </label>
                 <div className="flex gap-3">
                   {[['yes', 'نعم'], ['no', 'لا']].map(([val, lbl]) => (
                     <label key={val} className={CLS_RADIO_STATE(hasCharitySupport === val)}>
-                      <input type="radio" value={val} checked={hasCharitySupport === val} className="hidden"
+                      <input type="radio" value={val} checked={hasCharitySupport === val} className="sr-only"
                         onChange={() => setHasCharitySupport(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.hasCharitySupport && <p className={CLS_FERR}>{stateErrors.hasCharitySupport}</p>}
               </div>
 
               {/* Support details — only if yes */}
@@ -1305,7 +1283,7 @@ export default function OrphanRegistrationPage() {
                         <label key={id} className={`flex items-center px-3.5 py-1.5 border-[1.5px] rounded-[2rem] text-[0.82rem] font-semibold cursor-pointer transition-all duration-150 select-none ${checked ? 'border-[#1B5E8C] bg-[#1B5E8C] text-white' : 'border-gray-300 bg-gray-50 text-gray-500 hover:border-[#1B5E8C] hover:text-[#1B5E8C]'}`}>
                           <Input
                             type="checkbox"
-                            className="hidden"
+                            className="sr-only"
                             checked={checked}
                             onChange={() => {
                               setSelectedTalents(prev => {
@@ -1337,72 +1315,67 @@ export default function OrphanRegistrationPage() {
 
           {/* ── Section 9a: Social Aspect ────────────────────────────────── */}
           <div className={CLS_CARD}>
-            <SectionHeader number="٩" title="الجانب الاجتماعي" subtitle="العلاقات الاجتماعية والسلوك" />
+            <SectionHeader number="٩" title="الجانب الاجتماعي" subtitle="العلاقات الاجتماعية والسلوك (اختياري)" />
             <div className={CLS_GRID}>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>العلاقات داخل الأسرة <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>العلاقات داخل الأسرة <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['connected','مترابطة'],['tense','متوترة بعض الشيء'],['fragmented','مفككة']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(familyRelations===val)}>
-                      <input type="radio" checked={familyRelations===val} className="hidden" onChange={()=>setFamilyRelations(val)} />
+                      <input type="radio" checked={familyRelations===val} className="sr-only" onChange={()=>setFamilyRelations(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.familyRelations && <p className={CLS_FERR}>{stateErrors.familyRelations}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>العلاقة مع المجتمع <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>العلاقة مع المجتمع <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['active','يشارك في أنشطة'],['shy','خجول ومنعزل'],['needs_push','يحتاج تشجيعاً على الاندماج']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(communityRelation===val)}>
-                      <input type="radio" checked={communityRelation===val} className="hidden" onChange={()=>setCommunityRelation(val)} />
+                      <input type="radio" checked={communityRelation===val} className="sr-only" onChange={()=>setCommunityRelation(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.communityRelation && <p className={CLS_FERR}>{stateErrors.communityRelation}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>العلاقة بالمدرسة والمعلمين <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>العلاقة بالمدرسة والمعلمين <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['positive','إيجابية'],['average','متوسطة'],['weak','ضعيفة أو فيها مشكلات']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(schoolRelation===val)}>
-                      <input type="radio" checked={schoolRelation===val} className="hidden" onChange={()=>setSchoolRelation(val)} />
+                      <input type="radio" checked={schoolRelation===val} className="sr-only" onChange={()=>setSchoolRelation(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.schoolRelation && <p className={CLS_FERR}>{stateErrors.schoolRelation}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>سلوكيات اجتماعية ملحوظة <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>سلوكيات اجتماعية ملحوظة <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['cooperative','متعاون'],['introverted','انطوائي'],['aggressive','عدواني'],['leader','قيادي']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(socialBehavior===val)}>
-                      <input type="radio" checked={socialBehavior===val} className="hidden" onChange={()=>setSocialBehavior(val)} />
+                      <input type="radio" checked={socialBehavior===val} className="sr-only" onChange={()=>setSocialBehavior(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.socialBehavior && <p className={CLS_FERR}>{stateErrors.socialBehavior}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>يحتاج إلى دعم اجتماعي إضافي؟ <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>يحتاج إلى دعم اجتماعي إضافي؟ <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['yes','نعم'],['no','لا'],['pending','قيد المتابعة']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(needsSocialSupport===val)}>
-                      <input type="radio" checked={needsSocialSupport===val} className="hidden" onChange={()=>setNeedsSocialSupport(val)} />
+                      <input type="radio" checked={needsSocialSupport===val} className="sr-only" onChange={()=>setNeedsSocialSupport(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.needsSocialSupport && <p className={CLS_FERR}>{stateErrors.needsSocialSupport}</p>}
               </div>
 
             </div>
@@ -1424,7 +1397,7 @@ export default function OrphanRegistrationPage() {
                     ['full',      'يحفظ كامل'],
                   ].map(([val, lbl]) => (
                     <label key={val} className={CLS_CHIP(quranLevel === val)}>
-                      <input type="radio" checked={quranLevel === val} className="hidden" onChange={() => setQuranLevel(val)} />
+                      <input type="radio" checked={quranLevel === val} className="sr-only" onChange={() => setQuranLevel(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
@@ -1441,7 +1414,7 @@ export default function OrphanRegistrationPage() {
                     ['rarely',    'نادراً'],
                   ].map(([val, lbl]) => (
                     <label key={val} className={CLS_CHIP(prayerCommitment === val)}>
-                      <input type="radio" checked={prayerCommitment === val} className="hidden" onChange={() => setPrayerCommitment(val)} />
+                      <input type="radio" checked={prayerCommitment === val} className="sr-only" onChange={() => setPrayerCommitment(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
@@ -1458,7 +1431,7 @@ export default function OrphanRegistrationPage() {
                     ['needs_guide',  'لديه سلوكيات تحتاج توجيه'],
                   ].map(([val, lbl]) => (
                     <label key={val} className={CLS_CHIP(moralBehavior === val)}>
-                      <input type="radio" checked={moralBehavior === val} className="hidden" onChange={() => setMoralBehavior(val)} />
+                      <input type="radio" checked={moralBehavior === val} className="sr-only" onChange={() => setMoralBehavior(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
@@ -1471,98 +1444,91 @@ export default function OrphanRegistrationPage() {
 
           {/* ── Section 9c: Psychological ────────────────────────────────── */}
           <div className={CLS_CARD}>
-            <SectionHeader number="١١" title="الجانب النفسي" subtitle="الحالة النفسية والعاطفية لليتيم" />
+            <SectionHeader number="١١" title="الجانب النفسي" subtitle="الحالة النفسية والعاطفية لليتيم (اختياري)" />
             <div className={CLS_GRID}>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>المظهر العام والتفاعل <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>المظهر العام والتفاعل <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['smiling','مبتسم ومتفاعل'],['shy','خجول'],['introverted','منطوٍ'],['aggressive','عدواني بعض الشيء']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(generalAppearance===val)}>
-                      <input type="radio" checked={generalAppearance===val} className="hidden" onChange={()=>setGeneralAppearance(val)} />
+                      <input type="radio" checked={generalAppearance===val} className="sr-only" onChange={()=>setGeneralAppearance(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.generalAppearance && <p className={CLS_FERR}>{stateErrors.generalAppearance}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>التعبير عن الذات <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>التعبير عن الذات <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['confident','يتحدث بثقة'],['hesitant','يتردد في الكلام'],['silent','صامت أغلب الوقت']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(selfExpression===val)}>
-                      <input type="radio" checked={selfExpression===val} className="hidden" onChange={()=>setSelfExpression(val)} />
+                      <input type="radio" checked={selfExpression===val} className="sr-only" onChange={()=>setSelfExpression(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.selfExpression && <p className={CLS_FERR}>{stateErrors.selfExpression}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>العلاقات الأسرية <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>العلاقات الأسرية <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['stable','جيدة ومستقرة'],['tense','متوترة قليلاً'],['troubled','مضطربة وتحتاج تدخل']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(psychFamilyRelations===val)}>
-                      <input type="radio" checked={psychFamilyRelations===val} className="hidden" onChange={()=>setPsychFamilyRelations(val)} />
+                      <input type="radio" checked={psychFamilyRelations===val} className="sr-only" onChange={()=>setPsychFamilyRelations(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.psychFamilyRelations && <p className={CLS_FERR}>{stateErrors.psychFamilyRelations}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>العلاقة مع الزملاء والأصدقاء <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>العلاقة مع الزملاء والأصدقاء <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['positive','إيجابية'],['limited','محدودة'],['none','لا يملك أصدقاء']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(peerRelations===val)}>
-                      <input type="radio" checked={peerRelations===val} className="hidden" onChange={()=>setPeerRelations(val)} />
+                      <input type="radio" checked={peerRelations===val} className="sr-only" onChange={()=>setPeerRelations(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.peerRelations && <p className={CLS_FERR}>{stateErrors.peerRelations}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>النوم والشهية <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>النوم والشهية <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['normal','طبيعية'],['poor_sleep','قلة نوم'],['poor_appetite','فقدان شهية'],['anxiety','قلق أو أحلام مزعجة']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(sleepAppetite===val)}>
-                      <input type="radio" checked={sleepAppetite===val} className="hidden" onChange={()=>setSleepAppetite(val)} />
+                      <input type="radio" checked={sleepAppetite===val} className="sr-only" onChange={()=>setSleepAppetite(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.sleepAppetite && <p className={CLS_FERR}>{stateErrors.sleepAppetite}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>علامات نفسية ظاهرة <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>علامات نفسية ظاهرة <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['none','لا يوجد'],['sadness','حزن / بكاء متكرر'],['fear','خوف / قلق'],['aggression','عدوانية / غضب']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(psychSigns===val)}>
-                      <input type="radio" checked={psychSigns===val} className="hidden" onChange={()=>setPsychSigns(val)} />
+                      <input type="radio" checked={psychSigns===val} className="sr-only" onChange={()=>setPsychSigns(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.psychSigns && <p className={CLS_FERR}>{stateErrors.psychSigns}</p>}
               </div>
 
               <div className={CLS_FG2}>
-                <label className={CLS_LBL}>يحتاج إلى متابعة نفسية متخصصة؟ <span className={CLS_REQ}>*</span></label>
+                <label className={CLS_LBL}>يحتاج إلى متابعة نفسية متخصصة؟ <span className={CLS_OPT}>(اختياري)</span></label>
                 <div className="flex gap-2.5 flex-wrap">
                   {[['yes','نعم'],['no','لا'],['pending','قيد الملاحظة']].map(([val,lbl]) => (
                     <label key={val} className={CLS_CHIP(needsPsychSupport===val)}>
-                      <input type="radio" checked={needsPsychSupport===val} className="hidden" onChange={()=>setNeedsPsychSupport(val)} />
+                      <input type="radio" checked={needsPsychSupport===val} className="sr-only" onChange={()=>setNeedsPsychSupport(val)} />
                       <span>{lbl}</span>
                     </label>
                   ))}
                 </div>
-                {stateErrors.needsPsychSupport && <p className={CLS_FERR}>{stateErrors.needsPsychSupport}</p>}
               </div>
 
             </div>
@@ -1570,18 +1536,17 @@ export default function OrphanRegistrationPage() {
 
           {/* ── Section 9d: Recommendations ──────────────────────────────── */}
           <div className={CLS_CARD}>
-            <SectionHeader number="١٢" title="التوصيات" subtitle="ملاحظات وتوصيات الأخصائية" />
+            <SectionHeader number="١٢" title="التوصيات" subtitle="ملاحظات وتوصيات الأخصائية (اختياري)" />
             <div className={CLS_FG}>
               <label className={CLS_LBL} htmlFor="recommendations">
-                التوصيات <span className={CLS_REQ}>*</span>
+                التوصيات <span className={CLS_OPT}>(اختياري)</span>
               </label>
               <Textarea id="recommendations"
-                className="rounded-xl resize-y min-h-[80px]" error={errors.recommendations?.message}
+                className="rounded-xl resize-y min-h-[80px]"
                 rows={5}
                 placeholder="اكتب توصياتك وملاحظاتك هنا…"
-                {...register('recommendations', { required: 'التوصيات مطلوبة' })}
+                {...register('recommendations')}
               />
-              {errors.recommendations && <p className={CLS_FERR}>{errors.recommendations.message}</p>}
             </div>
           </div>
           </Fragment>}
@@ -1646,6 +1611,28 @@ export default function OrphanRegistrationPage() {
                   value={birthCertFile}
                   onChange={setBirthCertFile}
                   error={fileErrors.birthCert}
+                />
+              </div>
+
+              {/* Personal photo 4x6 */}
+              <div className="bg-[#f8fafc] border border-[#e5eaf0] rounded-[0.875rem] p-[1.1rem] flex flex-col gap-3.5 transition-colors focus-within:border-[#1B5E8C] sm:col-span-full">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-[0.625rem] flex items-center justify-center shrink-0 bg-emerald-100 text-emerald-600">
+                    <Image size={20} strokeWidth={1.8} />
+                  </div>
+                  <div>
+                    <p className="text-[0.88rem] font-bold text-slate-800 m-0 mb-0.5">صورة شخصية لليتيم (4×6) <span className="text-[#94a3b8] font-normal text-xs">(تُدرج في تقرير اليتيم)</span></p>
+                    <p className="text-[0.75rem] text-slate-400 m-0">صورة شخصية حديثة لليتيم بمقاس 4×6</p>
+                  </div>
+                  {personalPhotoFile && <CheckCircle2 size={18} className="text-emerald-600 mr-auto" strokeWidth={2} />}
+                </div>
+                <FileDropZone
+                  label="صورة شخصية لليتيم (4×6)"
+                  hint="JPG أو PNG — حتى 5 MB"
+                  accept=".jpg,.jpeg,.png"
+                  value={personalPhotoFile}
+                  onChange={setPersonalPhotoFile}
+                  error={fileErrors.personalPhoto}
                 />
               </div>
 

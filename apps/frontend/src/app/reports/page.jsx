@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { Search, X, CheckCircle2, FileText, Check, Wallet, MapPin, FileSpreadsheet, Lightbulb } from 'lucide-react';
+import { Search, X, CheckCircle2, FileText, Check, Wallet, MapPin, FileSpreadsheet, Lightbulb, Users, Home } from 'lucide-react';
 import SearchField from '@/components/ui/SearchField';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 
@@ -610,6 +610,244 @@ function GovernoratesTab() {
   );
 }
 
+// ── Tab: Orphans (Individual & Group) ─────────────────────────────────────────
+function OrphansReportsTab() {
+  const [orphans, setOrphans] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const [groupBusy, setGroupBusy] = useState('');
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    api.get('/orphans', { params: { limit: 500 } })
+      .then(res => setOrphans(res.data?.orphans || res.data?.data || res.data || []))
+      .catch(() => setOrphans([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filtered = orphans.filter((o) =>
+    !search || (o.full_name || '').toLowerCase().includes(search.toLowerCase()) ||
+    (o.governorate_name_ar || o.governorate_ar || '').toLowerCase().includes(search.toLowerCase())
+  );
+
+  const exportGroup = async (ext) => {
+    setGroupBusy(ext);
+    try {
+      await downloadFile(`/reports/orphans/${ext}`, 'تقرير-جماعي-الأيتام', ext);
+      setToast({ msg: 'تم تصدير التقرير الجماعي للأيتام بنجاح', type: 'success' });
+    } catch (err) {
+      const msg = await readBlobError(err);
+      setToast({ msg: msg || 'تعذر تصدير التقرير الجماعي', type: 'error' });
+    } finally {
+      setGroupBusy('');
+    }
+  };
+
+  const exportSingle = async (orphan) => {
+    setBusyId(orphan.id);
+    try {
+      await downloadFile(`/reports/orphan/${orphan.id}/pdf`, `تقرير-يتيم-${orphan.full_name}`, 'pdf');
+      setToast({ msg: `تم تنزيل تقرير ${orphan.full_name}`, type: 'success' });
+    } catch (err) {
+      const msg = await readBlobError(err);
+      setToast({ msg: msg || 'تعذر تنزيل تقرير اليتيم (متاح للمشرف والمدير العام)', type: 'error' });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0">
+      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+      <div className="flex items-center justify-between flex-wrap gap-3 py-3 px-[1.1rem] border-b border-[#e5eaf0] bg-[#f8fafc]">
+        <span className="text-[0.83rem] font-bold text-[#1B5E8C]">التقرير الجماعي لجميع الأيتام</span>
+        <div className="flex gap-2">
+          <button
+            onClick={() => exportGroup('excel')}
+            disabled={!!groupBusy}
+            className="inline-flex items-center gap-[0.35rem] py-2 px-4 text-[0.82rem] font-bold border-[1.5px] border-[#86efac] rounded-[0.625rem] bg-[#f0fdf4] text-[#16a34a] cursor-pointer"
+          >
+            {groupBusy === 'excel' ? <MiniSpinner color="#16a34a" /> : <FileSpreadsheet size={15} />}
+            تقرير جماعي Excel
+          </button>
+          <button
+            onClick={() => exportGroup('pdf')}
+            disabled={!!groupBusy}
+            className="inline-flex items-center gap-[0.35rem] py-2 px-4 text-[0.82rem] font-bold border-[1.5px] border-[#fca5a5] rounded-[0.625rem] bg-[#fef2f2] text-[#dc2626] cursor-pointer"
+          >
+            {groupBusy === 'pdf' ? <MiniSpinner color="#dc2626" /> : <FileText size={15} />}
+            تقرير جماعي PDF
+          </button>
+        </div>
+      </div>
+
+      <div className="py-3 px-4 border-b border-[#f0f4f8]">
+        <SearchField
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="ابحث باسم اليتيم أو المحافظة لطباعة تقرير فردي…"
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <table className="w-full border-collapse text-[0.85rem]">
+          <thead>
+            <tr className="bg-[#f8fafc] sticky top-0 z-5">
+              <th className="py-2.5 px-4 text-right font-bold text-[#52647a] text-[0.77rem] border-b border-[#e5eaf0]">اسم اليتيم</th>
+              <th className="py-2.5 px-4 text-right font-bold text-[#52647a] text-[0.77rem] border-b border-[#e5eaf0]">المحافظة</th>
+              <th className="py-2.5 px-4 text-left font-bold text-[#52647a] text-[0.77rem] border-b border-[#e5eaf0]">تقرير فردي</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <SkeletonRows count={6} widths={[55, 25, 20]} cellClassName="py-3 px-4 border-b border-[#f0f4f8]" />
+            ) : filtered.length === 0 ? (
+              <tr><td colSpan={3} className="text-center py-8 text-gray-400">لا توجد نتائج مطابقة</td></tr>
+            ) : (
+              filtered.map((o) => (
+                <tr key={o.id} className="hover:bg-[#f8fbff] border-b border-[#f0f4f8]">
+                  <td className="py-3 px-4 font-bold text-[#0d3d5c]">{o.full_name}</td>
+                  <td className="py-3 px-4 text-gray-500">{o.governorate_name_ar || o.governorate_ar || '—'}</td>
+                  <td className="py-3 px-4 text-left">
+                    <button
+                      onClick={() => exportSingle(o)}
+                      disabled={busyId === o.id}
+                      className="inline-flex items-center gap-1.5 py-1.5 px-3 text-[0.78rem] font-bold border border-[#fca5a5] rounded-lg bg-[#fef2f2] text-[#dc2626] cursor-pointer"
+                    >
+                      {busyId === o.id ? <MiniSpinner color="#dc2626" /> : <FileText size={13} />}
+                      PDF فردي
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// ── Tab: Families (Individual & Group) ────────────────────────────────────────
+function FamiliesReportsTab() {
+  const [families, setFamilies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const [groupBusy, setGroupBusy] = useState('');
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    api.get('/families', { params: { limit: 500 } })
+      .then(res => setFamilies(res.data?.families || res.data?.data || res.data || []))
+      .catch(() => setFamilies([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filtered = families.filter((f) =>
+    !search || (f.family_name || '').toLowerCase().includes(search.toLowerCase()) ||
+    (f.head_of_family || '').toLowerCase().includes(search.toLowerCase())
+  );
+
+  const exportGroup = async (ext) => {
+    setGroupBusy(ext);
+    try {
+      await downloadFile(`/reports/families/${ext}`, 'تقرير-جماعي-الأسر', ext);
+      setToast({ msg: 'تم تصدير التقرير الجماعي للأسر بنجاح', type: 'success' });
+    } catch (err) {
+      const msg = await readBlobError(err);
+      setToast({ msg: msg || 'تعذر تصدير التقرير الجماعي', type: 'error' });
+    } finally {
+      setGroupBusy('');
+    }
+  };
+
+  const exportSingle = async (family) => {
+    setBusyId(family.id);
+    try {
+      await downloadFile(`/reports/family/${family.id}/pdf`, `تقرير-أسرة-${family.family_name}`, 'pdf');
+      setToast({ msg: `تم تنزيل تقرير أسرة ${family.family_name}`, type: 'success' });
+    } catch (err) {
+      const msg = await readBlobError(err);
+      setToast({ msg: msg || 'تعذر تنزيل تقرير الأسرة (متاح للمشرف والمدير العام)', type: 'error' });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0">
+      {toast && <Toast msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
+      <div className="flex items-center justify-between flex-wrap gap-3 py-3 px-[1.1rem] border-b border-[#e5eaf0] bg-[#f8fafc]">
+        <span className="text-[0.83rem] font-bold text-[#1B5E8C]">التقرير الجماعي لجميع الأسر</span>
+        <div className="flex gap-2">
+          <button
+            onClick={() => exportGroup('excel')}
+            disabled={!!groupBusy}
+            className="inline-flex items-center gap-[0.35rem] py-2 px-4 text-[0.82rem] font-bold border-[1.5px] border-[#86efac] rounded-[0.625rem] bg-[#f0fdf4] text-[#16a34a] cursor-pointer"
+          >
+            {groupBusy === 'excel' ? <MiniSpinner color="#16a34a" /> : <FileSpreadsheet size={15} />}
+            تقرير جماعي Excel
+          </button>
+          <button
+            onClick={() => exportGroup('pdf')}
+            disabled={!!groupBusy}
+            className="inline-flex items-center gap-[0.35rem] py-2 px-4 text-[0.82rem] font-bold border-[1.5px] border-[#fca5a5] rounded-[0.625rem] bg-[#fef2f2] text-[#dc2626] cursor-pointer"
+          >
+            {groupBusy === 'pdf' ? <MiniSpinner color="#dc2626" /> : <FileText size={15} />}
+            تقرير جماعي PDF
+          </button>
+        </div>
+      </div>
+
+      <div className="py-3 px-4 border-b border-[#f0f4f8]">
+        <SearchField
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="ابحث باسم الأسرة أو رب الأسرة لطباعة تقرير فردي…"
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto min-h-0">
+        <table className="w-full border-collapse text-[0.85rem]">
+          <thead>
+            <tr className="bg-[#f8fafc] sticky top-0 z-5">
+              <th className="py-2.5 px-4 text-right font-bold text-[#52647a] text-[0.77rem] border-b border-[#e5eaf0]">اسم الأسرة</th>
+              <th className="py-2.5 px-4 text-right font-bold text-[#52647a] text-[0.77rem] border-b border-[#e5eaf0]">رب الأسرة</th>
+              <th className="py-2.5 px-4 text-left font-bold text-[#52647a] text-[0.77rem] border-b border-[#e5eaf0]">تقرير فردي</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <SkeletonRows count={6} widths={[55, 25, 20]} cellClassName="py-3 px-4 border-b border-[#f0f4f8]" />
+            ) : filtered.length === 0 ? (
+              <tr><td colSpan={3} className="text-center py-8 text-gray-400">لا توجد نتائج مطابقة</td></tr>
+            ) : (
+              filtered.map((f) => (
+                <tr key={f.id} className="hover:bg-[#f8fbff] border-b border-[#f0f4f8]">
+                  <td className="py-3 px-4 font-bold text-[#0d3d5c]">{f.family_name}</td>
+                  <td className="py-3 px-4 text-gray-500">{f.head_of_family || '—'}</td>
+                  <td className="py-3 px-4 text-left">
+                    <button
+                      onClick={() => exportSingle(f)}
+                      disabled={busyId === f.id}
+                      className="inline-flex items-center gap-1.5 py-1.5 px-3 text-[0.78rem] font-bold border border-[#fca5a5] rounded-lg bg-[#fef2f2] text-[#dc2626] cursor-pointer"
+                    >
+                      {busyId === f.id ? <MiniSpinner color="#dc2626" /> : <FileText size={13} />}
+                      PDF فردي
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function ReportsPage() {
   const [tab, setTab] = useState('disbursements');
@@ -617,6 +855,8 @@ export default function ReportsPage() {
   const tabs = [
     { key: 'disbursements', label: 'كشوف الصرف',  Icon: Wallet,  desc: 'تصدير كشوف الصرف الشهرية' },
     { key: 'governorates',  label: 'المحافظات',    Icon: MapPin,  desc: 'تصدير تقارير الأيتام بالمحافظة' },
+    { key: 'orphans',       label: 'تقارير الأيتام', Icon: Users, desc: 'تقارير فردية وجماعية للأيتام' },
+    { key: 'families',      label: 'تقارير الأسر',  Icon: Home,   desc: 'تقارير فردية وجماعية للأسر' },
   ];
 
   return (
@@ -660,6 +900,8 @@ export default function ReportsPage() {
         <div className="flex-1 bg-white border-[1.5px] border-[#e5eaf0] rounded-2xl flex flex-col overflow-hidden min-h-0">
           {tab === 'disbursements' && <DisbursementsTab />}
           {tab === 'governorates'  && <GovernoratesTab />}
+          {tab === 'orphans'       && <OrphansReportsTab />}
+          {tab === 'families'      && <FamiliesReportsTab />}
         </div>
 
       </div>

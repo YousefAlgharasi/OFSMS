@@ -18,6 +18,7 @@ import PageHeader from '@/components/ui/PageHeader';
 // ── Constants ──────────────────────────────────────────────────────────────────
 
 const GUARDIAN_RELATIONS = [
+  { value: 'mother',         label: 'أم' },
   { value: 'uncle',          label: 'عم' },
   { value: 'maternal_uncle', label: 'خال' },
   { value: 'grandfather',    label: 'جد' },
@@ -27,7 +28,6 @@ const GUARDIAN_RELATIONS = [
 
 const KINSHIP_OPTIONS = [
   { value: 'أم', label: 'أم' },
-  { value: 'أب', label: 'أب' },
   { value: 'أخ', label: 'أخ' },
   { value: 'أخت', label: 'أخت' },
   { value: 'عم', label: 'عم (أخ الأب)' },
@@ -65,7 +65,7 @@ const normalizeKinship = (val) => {
   return map[trimmed] || val;
 };
 
-const VALID_RELATIONS = ['uncle', 'maternal_uncle', 'grandfather', 'sibling', 'other'];
+const VALID_RELATIONS = ['mother', 'uncle', 'maternal_uncle', 'grandfather', 'sibling', 'other'];
 const VALID_GENDERS   = ['male', 'female'];
 
 const TALENT_CATEGORIES = [

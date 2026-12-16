@@ -16,7 +16,8 @@ const { Router }  = require('express');
 const ExcelJS     = require('exceljs');
 const { authenticate, authorize } = require('../../middleware/rbac');
 const { query }   = require('../../config/db');
-const { disbursementHTML, governorateHTML, orphanProfileHTML, familyProfileHTML, htmlToPDF } = require('./reports.pdf');
+const { readFile } = require('../../config/s3');
+const { disbursementHTML, governorateHTML, orphanProfileHTML, familyProfileHTML, orphansGroupHTML, familiesGroupHTML, htmlToPDF } = require('./reports.pdf');
 
 const router = Router();
 
@@ -302,7 +303,26 @@ router.get(
         { label: 'التوصيات', value: profile.recommendations || orphan.notes || '—', full: true },
       ];
 
-      const html = orphanProfileHTML({ orphan, profileRows, stats, issueDate });
+      let photoDataUri = '';
+      try {
+        const { rows: photoRows } = await query(
+          `SELECT file_key, mime_type FROM documents
+           WHERE entity_type = 'orphan' AND entity_id = $1 AND doc_type = 'photo'
+           ORDER BY created_at DESC LIMIT 1`,
+          [req.params.id]
+        );
+        if (photoRows[0]?.file_key) {
+          const fileObj = await readFile(photoRows[0].file_key);
+          if (fileObj?.buffer) {
+            const mime = fileObj.contentType || photoRows[0].mime_type || 'image/jpeg';
+            photoDataUri = `data:${mime};base64,${fileObj.buffer.toString('base64')}`;
+          }
+        }
+      } catch {
+        // ignore missing photo
+      }
+
+      const html = orphanProfileHTML({ orphan, profileRows, stats, issueDate, photoDataUri });
       const pdf = await htmlToPDF(html);
       sendPDF(res, `ملف-يتيم-${orphan.full_name}`, pdf);
     } catch (err) {
@@ -465,6 +485,238 @@ router.get(
       const filename = `أيتام-${governorate.name_ar}`;
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(filename)}.xlsx"`);
+      await wb.xlsx.write(res);
+      res.end();
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ── Group Orphans Report (PDF + Excel) ────────────────────────────────────────
+
+const getGroupOrphansData = async ({ status, governorateId }) => {
+  const conds = [`o.status != 'inactive'`];
+  const params = [];
+  if (status && status !== 'all') {
+    params.push(status);
+    conds.push(`o.status = $${params.length}`);
+  }
+  if (governorateId && governorateId !== 'all') {
+    params.push(parseInt(governorateId, 10));
+    conds.push(`o.governorate_id = $${params.length}`);
+  }
+  const { rows } = await query(
+    `SELECT
+       o.full_name, o.date_of_birth, o.gender, o.status, o.is_gifted, o.created_at,
+       g.name_ar AS governorate_ar,
+       u.full_name AS agent_name,
+       s.full_name AS sponsor_name
+     FROM orphans o
+     LEFT JOIN governorates g ON g.id = o.governorate_id
+     LEFT JOIN users u ON u.id = o.agent_id
+     LEFT JOIN sponsorships sp
+       ON sp.beneficiary_id = o.id
+      AND sp.beneficiary_type = 'orphan'
+      AND sp.is_active = TRUE
+     LEFT JOIN sponsors s ON s.id = sp.sponsor_id
+     WHERE ${conds.join(' AND ')}
+     ORDER BY o.created_at DESC`,
+    params
+  );
+  return rows;
+};
+
+router.get(
+  '/orphans/pdf',
+  authenticate,
+  authorize('gm', 'admin', 'supervisor', 'finance'),
+  async (req, res, next) => {
+    try {
+      const orphans = await getGroupOrphansData(req.query);
+      const issueDate = new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+      const bySponsor = orphans.filter((o) => o.sponsor_name).length;
+      const giftedCount = orphans.filter((o) => o.is_gifted).length;
+      const rows = orphans.map((o) => ({
+        ...o,
+        age: calcAge(o.date_of_birth),
+        statusAr: STATUS_AR[o.status] || o.status,
+        registered: formatDate(o.created_at),
+      }));
+      const html = orphansGroupHTML({
+        title: 'التقرير الجماعي للأيتام',
+        meta: `تاريخ الإصدار: ${issueDate} &nbsp;|&nbsp; إجمالي الأيتام: ${orphans.length}`,
+        stats: [
+          { label: 'إجمالي الأيتام', value: `${orphans.length}` },
+          { label: 'تحت الكفالة', value: `${bySponsor}` },
+          { label: 'بدون كافل', value: `${orphans.length - bySponsor}` },
+          { label: 'موهوبون', value: `${giftedCount}` },
+        ],
+        rows,
+      });
+      const pdf = await htmlToPDF(html);
+      sendPDF(res, 'تقرير-جماعي-الأيتام', pdf);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
+  ['/orphans/excel', '/orphans/xlsx'],
+  authenticate,
+  authorize('gm', 'admin', 'supervisor', 'finance'),
+  async (req, res, next) => {
+    try {
+      const orphans = await getGroupOrphansData(req.query);
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'OFSMS';
+      const ws = wb.addWorksheet('الأيتام');
+      ws.columns = [
+        { header: 'الاسم الكامل', key: 'name', width: 28 },
+        { header: 'المحافظة', key: 'governorate', width: 18 },
+        { header: 'الجنس', key: 'gender', width: 10 },
+        { header: 'العمر', key: 'age', width: 12 },
+        { header: 'الحالة', key: 'status', width: 18 },
+        { header: 'موهوب', key: 'gifted', width: 10 },
+        { header: 'الكافل', key: 'sponsor', width: 24 },
+        { header: 'المندوب', key: 'agent', width: 20 },
+        { header: 'تاريخ التسجيل', key: 'registered', width: 18 },
+      ];
+      ws.getRow(1).eachCell((cell) => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1a4f72' } };
+        cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      });
+      orphans.forEach((o) => {
+        ws.addRow({
+          name: o.full_name,
+          governorate: o.governorate_ar || '—',
+          gender: o.gender === 'female' ? 'أنثى' : 'ذكر',
+          age: calcAge(o.date_of_birth),
+          status: STATUS_AR[o.status] || o.status,
+          gifted: o.is_gifted ? 'نعم' : 'لا',
+          sponsor: o.sponsor_name || 'بدون كافل',
+          agent: o.agent_name || '—',
+          registered: o.created_at ? new Date(o.created_at).toLocaleDateString('ar-EG') : '—',
+        });
+      });
+      ws.views = [{ state: 'frozen', ySplit: 1, rightToLeft: true }];
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent('تقرير-جماعي-الأيتام')}.xlsx"`);
+      await wb.xlsx.write(res);
+      res.end();
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// ── Group Families Report (PDF + Excel) ───────────────────────────────────────
+
+const getGroupFamiliesData = async ({ status, governorateId }) => {
+  const conds = [`f.status != 'inactive'`];
+  const params = [];
+  if (status && status !== 'all') {
+    params.push(status);
+    conds.push(`f.status = $${params.length}`);
+  }
+  if (governorateId && governorateId !== 'all') {
+    params.push(parseInt(governorateId, 10));
+    conds.push(`f.governorate_id = $${params.length}`);
+  }
+  const { rows } = await query(
+    `SELECT
+       f.family_name, f.head_of_family, f.member_count, f.status, f.created_at,
+       g.name_ar AS governorate_ar,
+       u.full_name AS agent_name,
+       s.full_name AS sponsor_name
+     FROM families f
+     LEFT JOIN governorates g ON g.id = f.governorate_id
+     LEFT JOIN users u ON u.id = f.agent_id
+     LEFT JOIN sponsorships sp
+       ON sp.beneficiary_id = f.id
+      AND sp.beneficiary_type = 'family'
+      AND sp.is_active = TRUE
+     LEFT JOIN sponsors s ON s.id = sp.sponsor_id
+     WHERE ${conds.join(' AND ')}
+     ORDER BY f.created_at DESC`,
+    params
+  );
+  return rows;
+};
+
+router.get(
+  '/families/pdf',
+  authenticate,
+  authorize('gm', 'admin', 'supervisor', 'finance'),
+  async (req, res, next) => {
+    try {
+      const families = await getGroupFamiliesData(req.query);
+      const issueDate = new Date().toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+      const bySponsor = families.filter((f) => f.sponsor_name).length;
+      const totalMembers = families.reduce((s, f) => s + (parseInt(f.member_count, 10) || 0), 0);
+      const rows = families.map((f) => ({
+        ...f,
+        statusAr: STATUS_AR[f.status] || f.status,
+      }));
+      const html = familiesGroupHTML({
+        title: 'التقرير الجماعي للأسر',
+        meta: `تاريخ الإصدار: ${issueDate} &nbsp;|&nbsp; إجمالي الأسر: ${families.length}`,
+        stats: [
+          { label: 'إجمالي الأسر', value: `${families.length}` },
+          { label: 'تحت الكفالة', value: `${bySponsor}` },
+          { label: 'بدون كافل', value: `${families.length - bySponsor}` },
+          { label: 'إجمالي الأفراد', value: `${totalMembers}` },
+        ],
+        rows,
+      });
+      const pdf = await htmlToPDF(html);
+      sendPDF(res, 'تقرير-جماعي-الأسر', pdf);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
+  ['/families/excel', '/families/xlsx'],
+  authenticate,
+  authorize('gm', 'admin', 'supervisor', 'finance'),
+  async (req, res, next) => {
+    try {
+      const families = await getGroupFamiliesData(req.query);
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'OFSMS';
+      const ws = wb.addWorksheet('الأسر');
+      ws.columns = [
+        { header: 'اسم الأسرة', key: 'name', width: 28 },
+        { header: 'رب الأسرة', key: 'head', width: 24 },
+        { header: 'المحافظة', key: 'governorate', width: 18 },
+        { header: 'عدد الأفراد', key: 'members', width: 12 },
+        { header: 'الحالة', key: 'status', width: 18 },
+        { header: 'الكافل', key: 'sponsor', width: 24 },
+        { header: 'المندوب', key: 'agent', width: 20 },
+      ];
+      ws.getRow(1).eachCell((cell) => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1a4f72' } };
+        cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      });
+      families.forEach((f) => {
+        ws.addRow({
+          name: f.family_name,
+          head: f.head_of_family || '—',
+          governorate: f.governorate_ar || '—',
+          members: f.member_count ?? '—',
+          status: STATUS_AR[f.status] || f.status,
+          sponsor: f.sponsor_name || 'بدون كافل',
+          agent: f.agent_name || '—',
+        });
+      });
+      ws.views = [{ state: 'frozen', ySplit: 1, rightToLeft: true }];
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent('تقرير-جماعي-الأسر')}.xlsx"`);
       await wb.xlsx.write(res);
       res.end();
     } catch (err) {

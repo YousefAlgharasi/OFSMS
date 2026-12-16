@@ -15,7 +15,7 @@ const service = require('./orphans.service');
 const adsService = require('../ads/ads.service');
 const { uploadFile } = require('../../config/s3');
 
-const VALID_RELATIONS = ['uncle', 'maternal_uncle', 'grandfather', 'sibling', 'other'];
+const VALID_RELATIONS = ['mother', 'uncle', 'maternal_uncle', 'grandfather', 'sibling', 'other'];
 const VALID_GENDERS   = ['male', 'female'];
 
 /**
@@ -161,6 +161,7 @@ const createOrphan = async (req, res, next) => {
     const filesToUpload = [
       { field: 'deathCert', docType: 'death_certificate', required: true },
       { field: 'birthCert', docType: 'birth_certificate', required: true },
+      { field: 'personalPhoto', docType: 'photo', required: false },
     ];
 
     for (const { field, docType, required } of filesToUpload) {

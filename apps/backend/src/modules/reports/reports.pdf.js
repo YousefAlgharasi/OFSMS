@@ -9,7 +9,34 @@
  *   npm install puppeteer-core
  */
 
+const path = require('path');
+const fs   = require('fs');
 const puppeteer = require('puppeteer-core');
+
+// ── Foundation Logo (embedded as base64 data URI) ──────────────────────────────
+
+const loadLogoDataUri = () => {
+  const candidates = [
+    path.resolve(__dirname, '../../../../frontend/public/ikram-logo.png'),
+    path.resolve(__dirname, '../../../../frontend/public/logo.png'),
+    path.resolve(__dirname, '../../../../frontend/public/logo.jpg'),
+  ];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) {
+        const ext = path.extname(p).toLowerCase().replace('.', '');
+        const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+        const b64 = fs.readFileSync(p).toString('base64');
+        return `data:${mime};base64,${b64}`;
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+  return '';
+};
+
+const LOGO_DATA_URI = loadLogoDataUri();
 
 // ── Shared styles ──────────────────────────────────────────────────────────────
 
@@ -64,16 +91,31 @@ const BASE_CSS = `
     background: linear-gradient(90deg, #c9a84c, #e8cc7a, #c9a84c);
   }
   .header-inner {
-    padding: 18px 32px 20px;
+    padding: 16px 32px 18px;
     position: relative;
     z-index: 1;
   }
-  .header-system-name {
-    font-size: 9pt;
-    color: rgba(255,255,255,0.65);
-    text-align: center;
-    letter-spacing: 0.5px;
+  .header-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
     margin-bottom: 8px;
+  }
+  .header-logo {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.95);
+    padding: 3px;
+  }
+  .header-system-name {
+    font-size: 9.5pt;
+    font-weight: 700;
+    color: rgba(255,255,255,0.9);
+    text-align: center;
+    letter-spacing: 0.3px;
   }
   .header-divider {
     height: 1px;
@@ -231,6 +273,22 @@ const statusBadge = (statusAr) => {
 
 const safeCell = (v) => (v == null || v === '') ? '<span style="color:#b0c0cc">—</span>' : String(v);
 
+const renderHeader = ({ title, meta }) => `
+  <header class="header">
+    <div class="header-gold-bar"></div>
+    <div class="header-inner">
+      <div class="header-brand">
+        ${LOGO_DATA_URI ? `<img src="${LOGO_DATA_URI}" class="header-logo" alt="شعار المؤسسة" />` : ''}
+        <div class="header-system-name">مؤسسة إكرام النعمة الخيرية — نظام إدارة كفالة الأيتام والأسر (OFSMS)</div>
+      </div>
+      <div class="header-divider"></div>
+      <div class="header-title">${title}</div>
+      <div class="header-meta">${meta}</div>
+    </div>
+    <div class="header-bottom-bar"></div>
+  </header>
+`;
+
 // ── Disbursement HTML ──────────────────────────────────────────────────────────
 
 const disbursementHTML = ({ title, meta, stats, rows, totalAmount, totalCount }) => `
@@ -244,16 +302,7 @@ const disbursementHTML = ({ title, meta, stats, rows, totalAmount, totalCount })
 <body>
 <div class="page">
 
-  <header class="header">
-    <div class="header-gold-bar"></div>
-    <div class="header-inner">
-      <div class="header-system-name">نظام إدارة كفالة الأيتام والأسر — OFSMS</div>
-      <div class="header-divider"></div>
-      <div class="header-title">${title}</div>
-      <div class="header-meta">${meta}</div>
-    </div>
-    <div class="header-bottom-bar"></div>
-  </header>
+  ${renderHeader({ title, meta })}
 
   <div class="stats-grid">
     ${stats.map(s => `
@@ -319,16 +368,7 @@ const receiptsHTML = ({ title, meta, stats, rows, totalAmount }) => `
 <body>
 <div class="page">
 
-  <header class="header">
-    <div class="header-gold-bar"></div>
-    <div class="header-inner">
-      <div class="header-system-name">نظام إدارة كفالة الأيتام والأسر — OFSMS</div>
-      <div class="header-divider"></div>
-      <div class="header-title">${title}</div>
-      <div class="header-meta">${meta}</div>
-    </div>
-    <div class="header-bottom-bar"></div>
-  </header>
+  ${renderHeader({ title, meta })}
 
   <div class="stats-grid">
     ${stats.map(s => `
@@ -397,16 +437,7 @@ const governorateHTML = ({ title, meta, stats, rows }) => `
 <body>
 <div class="page">
 
-  <header class="header">
-    <div class="header-gold-bar"></div>
-    <div class="header-inner">
-      <div class="header-system-name">نظام إدارة كفالة الأيتام والأسر — OFSMS</div>
-      <div class="header-divider"></div>
-      <div class="header-title">${title}</div>
-      <div class="header-meta">${meta}</div>
-    </div>
-    <div class="header-bottom-bar"></div>
-  </header>
+  ${renderHeader({ title, meta })}
 
   <div class="stats-grid">
     ${stats.map(s => `
@@ -457,7 +488,7 @@ const governorateHTML = ({ title, meta, stats, rows }) => `
 </html>
 `;
 
-const orphanProfileHTML = ({ orphan, profileRows, stats, issueDate }) => `
+const orphanProfileHTML = ({ orphan, profileRows, stats, issueDate, photoDataUri }) => `
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -468,27 +499,31 @@ const orphanProfileHTML = ({ orphan, profileRows, stats, issueDate }) => `
     .profile-card.full { grid-column: 1 / -1; }
     .profile-label { font-size: 7.5pt; color: #7a95a8; font-weight: 700; margin-bottom: 4px; }
     .profile-value { font-size: 10pt; color: #0f3350; font-weight: 700; line-height: 1.7; white-space: pre-line; }
-    .request-box { margin: 14px 32px 0; padding: 14px 16px; background: #ecfdf5; border: 1px solid #a7f3d0; border-right: 4px solid #0f766e; border-radius: 8px; }
+    .request-row { margin: 14px 32px 0; display: flex; gap: 14px; align-items: stretch; }
+    .request-box { flex: 1; padding: 14px 16px; background: #ecfdf5; border: 1px solid #a7f3d0; border-right: 4px solid #0f766e; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; }
     .request-title { font-size: 14pt; color: #065f46; font-weight: 800; margin-bottom: 4px; }
     .request-sub { font-size: 9pt; color: #047857; line-height: 1.7; }
+    .orphan-photo-box { width: 96px; height: 128px; border: 2px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #f8fafc; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .orphan-photo-box img { width: 100%; height: 100%; object-fit: cover; }
   </style>
 </head>
 <body>
 <div class="page">
-  <header class="header">
-    <div class="header-gold-bar"></div>
-    <div class="header-inner">
-      <div class="header-system-name">نظام إدارة كفالة الأيتام والأسر — OFSMS</div>
-      <div class="header-divider"></div>
-      <div class="header-title">ملف يتيم للكفالة — ${safeCell(orphan.full_name)}</div>
-      <div class="header-meta">تاريخ الإصدار: ${issueDate} &nbsp;|&nbsp; المحافظة: ${safeCell(orphan.governorate_ar)}</div>
-    </div>
-    <div class="header-bottom-bar"></div>
-  </header>
+  ${renderHeader({
+    title: `ملف يتيم للكفالة — ${safeCell(orphan.full_name)}`,
+    meta: `تاريخ الإصدار: ${issueDate} &nbsp;|&nbsp; المحافظة: ${safeCell(orphan.governorate_ar)}`,
+  })}
 
-  <div class="request-box">
-    <div class="request-title">من سيكفل هذا الطفل؟</div>
-    <div class="request-sub">هذا الملف مخصص للمشاركة مع الكفلاء الخارجيين للتعريف بالحالة وبياناتها الأساسية.</div>
+  <div class="request-row">
+    <div class="request-box">
+      <div class="request-title">من سيكفل هذا الطفل؟</div>
+      <div class="request-sub">هذا الملف مخصص للمشاركة مع الكفلاء الخارجيين للتعريف بالحالة وبياناتها الأساسية.</div>
+    </div>
+    ${photoDataUri ? `
+      <div class="orphan-photo-box">
+        <img src="${photoDataUri}" alt="صورة اليتيم" />
+      </div>
+    ` : ''}
   </div>
 
   <div class="stats-grid">
@@ -536,16 +571,10 @@ const familyProfileHTML = ({ family, profileRows, stats, issueDate }) => `
 </head>
 <body>
 <div class="page">
-  <header class="header">
-    <div class="header-gold-bar"></div>
-    <div class="header-inner">
-      <div class="header-system-name">نظام إدارة كفالة الأيتام والأسر — OFSMS</div>
-      <div class="header-divider"></div>
-      <div class="header-title">ملف أسرة للكفالة — ${safeCell(family.family_name)}</div>
-      <div class="header-meta">تاريخ الإصدار: ${issueDate} &nbsp;|&nbsp; المحافظة: ${safeCell(family.governorate_ar)}</div>
-    </div>
-    <div class="header-bottom-bar"></div>
-  </header>
+  ${renderHeader({
+    title: `ملف أسرة للكفالة — ${safeCell(family.family_name)}`,
+    meta: `تاريخ الإصدار: ${issueDate} &nbsp;|&nbsp; المحافظة: ${safeCell(family.governorate_ar)}`,
+  })}
 
   <div class="request-box">
     <div class="request-title">من سيكفل هذه الأسرة؟</div>
@@ -579,9 +608,132 @@ const familyProfileHTML = ({ family, profileRows, stats, issueDate }) => `
 </html>
 `;
 
-// ── Puppeteer renderer ─────────────────────────────────────────────────────────
+const orphansGroupHTML = ({ title, meta, stats, rows }) => `
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <style>${BASE_CSS}
+    .gifted-star { color: #c9a84c; font-size: 10pt; }
+  </style>
+</head>
+<body>
+<div class="page">
 
-const fs = require('fs');
+  ${renderHeader({ title, meta })}
+
+  <div class="stats-grid">
+    ${stats.map(s => `
+      <div class="stat-card">
+        <div class="stat-label">${s.label}</div>
+        <div class="stat-value">${s.value}</div>
+      </div>
+    `).join('')}
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:20%">الاسم الكامل</th>
+          <th style="width:12%">المحافظة</th>
+          <th style="width:8%">العمر</th>
+          <th style="width:14%">الحالة</th>
+          <th style="width:18%">الكافل</th>
+          <th style="width:15%">المندوب</th>
+          <th style="width:13%">تاريخ التسجيل</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td>
+              ${safeCell(r.full_name)}
+              ${r.is_gifted ? '<span class="gifted-star" title="موهوب">★</span>' : ''}
+            </td>
+            <td>${safeCell(r.governorate_ar)}</td>
+            <td>${r.age}</td>
+            <td>${statusBadge(r.statusAr)}</td>
+            <td>${r.sponsor_name ? safeCell(r.sponsor_name) : '<span class="no-sponsor">بدون كافل</span>'}</td>
+            <td>${safeCell(r.agent_name)}</td>
+            <td style="font-size:7.5pt; color:#4a6278;">${r.registered}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="footer">
+    <span class="footer-brand">مؤسسة إكرام النعمة الخيرية — نظام OFSMS</span>
+    <span class="footer-confidential">سري — للاستخدام الداخلي فقط</span>
+  </footer>
+
+</div>
+</body>
+</html>
+`;
+
+const familiesGroupHTML = ({ title, meta, stats, rows }) => `
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <style>${BASE_CSS}</style>
+</head>
+<body>
+<div class="page">
+
+  ${renderHeader({ title, meta })}
+
+  <div class="stats-grid">
+    ${stats.map(s => `
+      <div class="stat-card">
+        <div class="stat-label">${s.label}</div>
+        <div class="stat-value">${s.value}</div>
+      </div>
+    `).join('')}
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:20%">اسم الأسرة</th>
+          <th style="width:16%">رب الأسرة</th>
+          <th style="width:12%">المحافظة</th>
+          <th style="width:8%">الأفراد</th>
+          <th style="width:13%">الحالة</th>
+          <th style="width:17%">الكافل</th>
+          <th style="width:14%">المندوب</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td>${safeCell(r.family_name)}</td>
+            <td>${safeCell(r.head_of_family)}</td>
+            <td>${safeCell(r.governorate_ar)}</td>
+            <td>${r.member_count ?? '—'}</td>
+            <td>${statusBadge(r.statusAr)}</td>
+            <td>${r.sponsor_name ? safeCell(r.sponsor_name) : '<span class="no-sponsor">بدون كافل</span>'}</td>
+            <td>${safeCell(r.agent_name)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="footer">
+    <span class="footer-brand">مؤسسة إكرام النعمة الخيرية — نظام OFSMS</span>
+    <span class="footer-confidential">سري — للاستخدام الداخلي فقط</span>
+  </footer>
+
+</div>
+</body>
+</html>
+`;
+
+// ── Puppeteer renderer ─────────────────────────────────────────────────────────
 
 const getExecutablePath = () => {
   if (process.env.PUPPETEER_EXECUTABLE_PATH) {
@@ -658,4 +810,4 @@ const htmlToPDF = async (html) => {
   return pdf;
 };
 
-module.exports = { disbursementHTML, receiptsHTML, governorateHTML, orphanProfileHTML, familyProfileHTML, htmlToPDF };
+module.exports = { disbursementHTML, receiptsHTML, governorateHTML, orphanProfileHTML, familyProfileHTML, orphansGroupHTML, familiesGroupHTML, htmlToPDF };

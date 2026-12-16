@@ -13,7 +13,7 @@ const GROUPS = [
   }],
   ['الحالة التعليمية', {
     schoolGrade: 'الصف الدراسي', sectorType: 'نوع القطاع', directorate: 'المديرية', schoolOrg: 'المدرسة / الجهة',
-    favoriteSubject: 'المادة المفضلة', difficultySubject: 'المادة الصعبة', generalLevel: 'المستوى العام',
+    favoriteSubject: 'الهواية', difficultySubject: 'المادة الصعبة', generalLevel: 'المستوى العام',
     repeatedYear: 'أعاد سنة دراسية', repeatedYearReason: 'سبب الإعادة', gradeDetail: 'تفاصيل الدرجات',
     generalGrade: 'التقدير العام', lastResultAvg: 'معدل آخر نتيجة', highestGrade: 'أعلى درجة', lowestGrade: 'أدنى درجة',
     eduResponsible: 'المسؤول عن التعليم', eduResponsiblePhone: 'هاتف المسؤول عن التعليم', eduLevel: 'المرحلة التعليمية',
@@ -44,12 +44,42 @@ const GROUPS = [
   ['التوصيات', { recommendations: 'توصيات الباحث' }],
 ];
 
-const show = (v) => {
+const VALUE_LABELS = {
+  sectorType: { government: 'حكومي', private: 'خاص' },
+  repeatedYear: { yes: 'نعم', no: 'لا' },
+  ownershipType: { owned: 'ملك', rented: 'إيجار', free: 'سكن مجاني' },
+  buildingType: { popular: 'شعبي', reinforced: 'مسلح', other: 'آخر' },
+  hasChronicDisease: { yes: 'نعم', no: 'لا' },
+  hasRegularTreatment: { yes: 'نعم', no: 'لا' },
+  hasHealthInsurance: { yes: 'نعم', no: 'لا' },
+  incomeSource: { salary: 'راتب شهري', assistance: 'مساعدات', freelance: 'أعمال حرة', none: 'لا يوجد' },
+  hasCharitySupport: { yes: 'نعم', no: 'لا' },
+  familyRelations: { connected: 'مترابطة', tense: 'متوترة بعض الشيء', fragmented: 'مفككة' },
+  communityRelation: { active: 'يشارك في أنشطة', shy: 'خجول ومنعزل', needs_push: 'يحتاج تشجيعاً على الاندماج' },
+  schoolRelation: { positive: 'إيجابية', average: 'متوسطة', weak: 'ضعيفة أو فيها مشكلات' },
+  socialBehavior: { cooperative: 'متعاون', introverted: 'انطوائي', aggressive: 'عدواني', leader: 'قيادي' },
+  needsSocialSupport: { yes: 'نعم', no: 'لا', pending: 'قيد المتابعة' },
+  quranLevel: { none: 'لا يحفظ', few_suras: 'يحفظ سور قليلة', few_parts: 'يحفظ أجزاء قليلة', half: 'يحفظ نصف القرآن', full: 'يحفظ كامل' },
+  prayerCommitment: { always: 'دائم الالتزام', sometimes: 'أحياناً', rarely: 'نادراً' },
+  moralBehavior: { good: 'مهذب ومتعاون', needs_follow: 'يحتاج متابعة بسيطة', needs_guide: 'لديه سلوكيات تحتاج توجيه' },
+  generalAppearance: { smiling: 'مبتسم ومتفاعل', shy: 'خجول', introverted: 'منطوٍ', aggressive: 'عدواني بعض الشيء' },
+  selfExpression: { confident: 'يتحدث بثقة', hesitant: 'يتردد في الكلام', silent: 'صامت أغلب الوقت' },
+  psychFamilyRelations: { stable: 'جيدة ومستقرة', tense: 'متوترة قليلاً', troubled: 'مضطربة وتحتاج تدخل' },
+  peerRelations: { positive: 'إيجابية', limited: 'محدودة', none: 'لا يملك أصدقاء' },
+  sleepAppetite: { normal: 'طبيعية', poor_sleep: 'قلة نوم', poor_appetite: 'فقدان شهية', anxiety: 'قلق أو أحلام مزعجة' },
+  psychSigns: { none: 'لا يوجد', sadness: 'حزن / بكاء متكرر', fear: 'خوف / قلق', aggression: 'عدوانية / غضب' },
+  needsPsychSupport: { yes: 'نعم', no: 'لا', pending: 'قيد الملاحظة' },
+};
+
+const show = (k, v) => {
   if (v === true || v === 'true') return 'نعم';
   if (v === false || v === 'false') return 'لا';
-  if (Array.isArray(v)) return v.join('، ');
+  if (Array.isArray(v)) {
+    return v.map((item) => (typeof item === 'string' && item.includes('__') ? item.split('__')[1] : item)).join('، ');
+  }
   if (v && typeof v === 'object') return Object.values(v).join('، ');
-  return String(v);
+  const str = String(v);
+  return VALUE_LABELS[k]?.[str] ?? str;
 };
 
 export default function ProfileDetails({ profile }) {
@@ -71,7 +101,7 @@ export default function ProfileDetails({ profile }) {
             {rows.map(([k, label]) => (
               <div key={k} className="flex flex-col">
                 <dt className="text-[0.72rem] text-gray-400">{label}</dt>
-                <dd className="m-0 text-[0.84rem] text-gray-800 whitespace-pre-wrap break-words">{show(p[k])}</dd>
+                <dd className="m-0 text-[0.84rem] text-gray-800 whitespace-pre-wrap break-words">{show(k, p[k])}</dd>
               </div>
             ))}
           </dl>
